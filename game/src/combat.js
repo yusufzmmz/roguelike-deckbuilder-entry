@@ -1,0 +1,219 @@
+// Combat engine: energy, hand, block, poison, intents. Pure state
+// transitions — render.js draws whatever this leaves behind, and every
+// hit pushes a floater so damage numbers land on screen.
+import { resolveCard } from './cards.js';
+import { enemyById, encounterFor } from './enemies.js';
+import { hpScale, note, completeGoal } from './state.js';
+
+const has = (run, id) => run.relics.includes(id);
+
+export function shuffle(run, arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(run.rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function startCombat(run, kind, floor) {
+  const ids = encounterFor(kind, floor, run.rng);
+  const enemies = ids.map((id, i) => {
+    const def = enemyById(id);
+    const hp = Math.round(def.hp * hpScale(run, floor));
+    return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: 0,
+      weak: has(run, 'fan') ? 1 : 0, vuln: 0, strength: 0,
+      moveIdx: Math.floor(run.rng() * def.moves.length) };
+  });
+  run.combat = {
+    kind, floor, enemies, turn: 1,
+    drawPile: shuffle(run, run.deck.map((c) => ({ ...c }))),
+    hand: [], discard: [], exhausted: [],
+    energy: 3 + (has(run, 'boot') ? 1 : 0), maxEnergy: 3,
+    block: has(run, 'bell') ? 4 : 0,
+    strength: has(run, 'kite') ? 1 : 0,
+    thorns: 0, weak: 0, poison: 0, powers: [],
+    cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false,
+    floaters: [], over: null,
+  };
+  drawCards(run, 5 + (has(run, 'lens') ? 1 : 0));
+  run.screen = 'combat';
+  note(run, `${enemies.map((e) => e.name).join(' + ')} blocks the path!`);
+}
+
+export function drawCards(run, n) {
+  const c = run.combat;
+  for (let i = 0; i < n; i++) {
+    if (!c.drawPile.length) {
+      c.drawPile = shuffle(run, c.discard.splice(0));
+      if (!c.drawPile.length) return;
+    }
+    if (c.hand.length < 10) c.hand.push(c.drawPile.pop());
+  }
+}
+
+function floater(c, text, cls, x, y) {
+  c.floaters.push({ text, cls, x, y, id: Math.random() });
+  if (c.floaters.length > 14) c.floaters.shift();
+}
+
+export function damageEnemy(run, enemy, amount, label) {
+  const c = run.combat;
+  let dmg = amount;
+  if (enemy.vuln > 0) dmg = Math.floor(dmg * 1.5);
+  const blocked = Math.min(enemy.block, dmg);
+  enemy.block -= blocked;
+  const dealt = dmg - blocked;
+  enemy.hp -= dealt;
+  const x = 62 + enemy.uid * 17;
+  floater(c, dealt > 0 ? `-${dealt}` : 'BLOCKED!', dealt > 0 ? 'hit' : 'blocked', x, 30);
+  if (label) floater(c, label, 'callout', x, 22);
+  if (enemy.hp <= 0) floater(c, `${enemy.name} DOWN!`, 'callout', x, 16);
+  return dealt;
+}
+
+function damagePlayer(run, amount) {
+  const c = run.combat;
+  const blocked = Math.min(c.block, amount);
+  c.block -= blocked;
+  const dealt = amount - blocked;
+  run.hp -= dealt;
+  if (dealt > 0) { c.tookDamage = true; floater(c, `-${dealt} HP`, 'hurt', 22, 30); }
+  else floater(c, 'BLOCKED!', 'blocked', 22, 30);
+  if (run.hp <= 0) { run.hp = 0; c.over = 'lose'; }
+}
+
+// Can this hand card be played right now? (Energy, drum relic discount.)
+export function cardCost(run, entry) {
+  const card = resolveCard(entry);
+  const c = run.combat;
+  if (has(run, 'drum') && c && c.cardsThisTurn % 3 === 2) return 0;
+  return card.cost;
+}
+
+export function playCard(run, handIdx, targetIdx) {
+  const c = run.combat;
+  const entry = c.hand[handIdx];
+  if (!entry || c.over) return false;
+  const card = resolveCard(entry);
+  const cost = cardCost(run, entry);
+  if (cost > c.energy) { floater(c, 'NOT ENOUGH ENERGY!', 'blocked', 50, 62); return false; }
+  const alive = c.enemies.filter((e) => e.hp > 0);
+  const target = c.enemies[targetIdx] && c.enemies[targetIdx].hp > 0
+    ? c.enemies[targetIdx] : alive[0];
+  c.energy -= cost;
+  c.hand.splice(handIdx, 1);
+  c.cardsThisTurn++;
+  run.cardsPlayed++;
+  floater(c, `${card.icon} ${card.name}`, 'played', 50, 58);
+
+  const hit = (enemy, base) => {
+    let dmg = base + c.strength;
+    if (c.weak > 0) dmg = Math.floor(dmg * 0.75);
+    if (card.type === 'attack' && !c.firstAttackUsed && has(run, 'quiver')) dmg += 4;
+    damageEnemy(run, enemy, Math.max(0, dmg));
+  };
+  if (card.dmg && target) {
+    for (let i = 0; i < (card.hits || 1); i++) if (target.hp > 0) hit(target, card.dmg);
+    c.firstAttackUsed = true;
+  }
+  if (card.dmgAll) { alive.forEach((e) => hit(e, card.dmgAll)); c.firstAttackUsed = true; }
+  if (card.block) {
+    c.block += card.block + (has(run, 'stone') ? 2 : 0);
+    floater(c, `+${card.block} BLOCK`, 'block', 22, 40);
+    if (c.block >= 30) completeGoal(run, 'block30', c.floaters);
+  }
+  if (card.poison && target) {
+    target.poison += card.poison;
+    floater(c, `☠ POISON ${target.poison}`, 'poison', 62 + target.uid * 17, 38);
+    if (target.poison >= 15) completeGoal(run, 'poison', c.floaters);
+  }
+  if (card.poisonAll) alive.forEach((e) => { e.poison += card.poisonAll; });
+  if (card.weak && target) target.weak += card.weak;
+  if (card.weakAll) alive.forEach((e) => { e.weak += card.weakAll; });
+  if (card.vuln && target) target.vuln += card.vuln;
+  if (card.strength) { c.strength += card.strength; floater(c, `+${card.strength} STRENGTH`, 'callout', 22, 48); }
+  if (card.heal) { run.hp = Math.min(run.maxHp, run.hp + card.heal); floater(c, `+${card.heal} HP`, 'heal', 22, 36); }
+  if (card.thorns) c.thorns += card.thorns;
+  if (card.gold) { run.gold += card.gold; floater(c, `+${card.gold} GOLD`, 'gold', 50, 48); }
+  if (card.energy) c.energy += card.energy;
+  if (card.power) {
+    c.powers.push({ id: card.power, up: card.up });
+    if (card.power === 'crown') c.thorns += card.up ? 5 : 3;
+    floater(c, 'POWER IN PLAY!', 'callout', 22, 54);
+  }
+  if (card.draw) drawCards(run, card.draw);
+  if (card.exhaust || card.type === 'power') c.exhausted.push(entry);
+  else c.discard.push(entry);
+  checkCombatEnd(run);
+  return true;
+}
+
+export function useTonic(run, idx, tonic) {
+  const c = run.combat;
+  const mult = has(run, 'jar') ? 1.5 : 1;
+  if (tonic.heal) run.hp = Math.min(run.maxHp, run.hp + Math.round(tonic.heal * mult));
+  if (tonic.energy) c.energy += tonic.energy;
+  if (tonic.block) c.block += Math.round(tonic.block * mult);
+  if (tonic.poisonAll) c.enemies.filter((e) => e.hp > 0)
+    .forEach((e) => { e.poison += Math.round(tonic.poisonAll * mult); });
+  if (tonic.draw) drawCards(run, tonic.draw);
+  if (tonic.strength) c.strength += tonic.strength;
+  floater(c, `${tonic.icon} ${tonic.name}!`, 'callout', 50, 52);
+  run.tonics.splice(idx, 1);
+}
+
+function checkCombatEnd(run) {
+  const c = run.combat;
+  if (c.enemies.every((e) => e.hp <= 0)) c.over = 'win';
+}
+
+export function endTurn(run) {
+  const c = run.combat;
+  if (c.over) return;
+  c.discard.push(...c.hand.splice(0));
+  // Enemies act on the intent they showed all turn.
+  for (const enemy of c.enemies) {
+    if (enemy.hp <= 0 || c.over) continue;
+    if (enemy.poison > 0) {
+      enemy.hp -= enemy.poison;
+      floater(c, `☠ -${enemy.poison}`, 'poison', 62 + enemy.uid * 17, 26);
+      enemy.poison = Math.max(0, enemy.poison - 1);
+      if (enemy.hp <= 0) { floater(c, `${enemy.name} DOWN!`, 'callout', 62 + enemy.uid * 17, 16); continue; }
+    }
+    const move = enemy.moves[enemy.moveIdx % enemy.moves.length];
+    enemy.block = 0;
+    const atk = (n) => {
+      let dmg = n + enemy.strength;
+      if (enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
+      damagePlayer(run, Math.max(0, dmg));
+      if (c.thorns > 0 && enemy.hp > 0) damageEnemy(run, enemy, c.thorns, 'THORNS!');
+    };
+    if (move.k === 'atk') atk(move.n);
+    else if (move.k === 'atk2') { atk(move.n); if (!c.over) atk(move.n); }
+    else if (move.k === 'block') enemy.block += move.n;
+    else if (move.k === 'buff') { enemy.strength += move.n; floater(c, '💪 STRONGER!', 'callout', 62 + enemy.uid * 17, 22); }
+    else if (move.k === 'weaken') c.weak += move.n;
+    else if (move.k === 'poison') c.poison += move.n;
+    enemy.moveIdx++;
+    if (enemy.weak > 0) enemy.weak--;
+    if (enemy.vuln > 0) enemy.vuln--;
+  }
+  checkCombatEnd(run);
+  if (c.over) return;
+  // Player upkeep: poison ticks, block falls, powers fire, fresh hand.
+  if (c.poison > 0) { run.hp -= c.poison; floater(c, `☠ -${c.poison} HP`, 'hurt', 22, 26); c.poison--; if (run.hp <= 0) { run.hp = 0; c.over = 'lose'; return; } }
+  if (c.weak > 0) c.weak--;
+  c.block = 0;
+  c.turn++;
+  c.cardsThisTurn = 0;
+  c.energy = c.maxEnergy;
+  for (const p of c.powers) {
+    if (p.id === 'swarm') c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.poison += p.up ? 3 : 2; });
+    if (p.id === 'banyan') c.block += p.up ? 6 : 4;
+    if (p.id === 'solar') { c.energy += 1; if (p.up) drawCards(run, 1); }
+    if (p.id === 'bees') c.enemies.filter((e) => e.hp > 0).forEach((e) => damageEnemy(run, e, p.up ? 4 : 2));
+    if (p.id === 'roots') run.hp = Math.min(run.maxHp, run.hp + (p.up ? 4 : 2));
+  }
+  checkCombatEnd(run);
+  if (!c.over) drawCards(run, 5);
+}
