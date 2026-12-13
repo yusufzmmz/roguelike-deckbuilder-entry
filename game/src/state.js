@@ -1,5 +1,5 @@
 // Run state, seeded randomness, the 5 modes and the 26 run goals.
-import { STARTER_DECK } from './cards.js';
+
 import { buildMap } from './map.js';
 
 // Small deterministic RNG so Daily Seed and screenshot seeds replay.
@@ -55,12 +55,28 @@ export const GOALS = [
   { id:'thorns', name:'Do Not Touch', text:'Hold 8 Thorns at once.' },
 ];
 
-export function newRun(mode, seed) {
+// Three playable keepers, each with its own starter deck and passive —
+// the run's build starts before the first room.
+export const KEEPERS = [
+  { id:'kancil', name:'Kancil', species:'Mouse-Deer Lantern Keeper', icon:'🦌', hp:80,
+    passive:'Lantern Heart — start each fight with 4 Block.',
+    deck:['jab','jab','jab','jab','guard','guard','guard','guard','swing','pouch'] },
+  { id:'bajing', name:'Bajing', species:'Squirrel Venom-Tail', icon:'🐿', hp:72,
+    passive:'Venom Tail — enemies start each fight with 2 Poison.',
+    deck:['lash','lash','dart','twinfang','snare','guard','guard','jab','pouch','flurry'] },
+  { id:'kukang', name:'Kukang', species:'Slow Loris Bark-Skin', icon:'🦥', hp:92,
+    passive:'Bark Skin — start each fight with 3 Thorns.',
+    deck:['guard','guard','wall','thornmantle','armor','charge','jab','jab','glow','pouch'] },
+];
+export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
+
+export function newRun(mode, seed, keeperId = 'kancil') {
   const rng = mulberry32(seed);
+  const keeper = keeperById(keeperId);
   return {
-    mode, seed, rng, loop: 1,
-    hp: 80, maxHp: 80, gold: 60,
-    deck: STARTER_DECK.map((c) => ({ ...c })),
+    mode, seed, rng, loop: 1, keeper: keeper.id,
+    hp: keeper.hp, maxHp: keeper.hp, gold: 60,
+    deck: keeper.deck.map((id) => ({ id, up: false })),
     relics: [], tonics: ['red'],
     map: buildMap(rng), at: null, room: null,
     screen: 'map', combat: null, reward: null, shop: null, event: null,

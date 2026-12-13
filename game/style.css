@@ -223,3 +223,28 @@ h2 { font-size: 34px; color: #ffd76a; margin-bottom: 8px; }
 .panel-screen .sub { margin-bottom: 8px; }
 .draft { margin: 12px 0; }
 .synergy { margin-top: 12px; padding: 10px 16px; }
+.menu-h { font-size: 26px; margin: 14px 0 10px; }
+.keepers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.keeper-card { display: flex; flex-direction: column; gap: 4px; text-align: left;
+  background: linear-gradient(180deg, #274b2e, #142f1d); color: #f4ead2;
+  border: 3px solid #2e7d4f; border-radius: 16px; padding: 14px 16px;
+  transition: transform .12s, border-color .12s; }
+.keeper-card:hover { transform: translateY(-4px); }
+.keeper-card.chosen { border-color: #ffd76a; box-shadow: 0 0 0 3px rgba(255,215,106,.45); }
+.keeper-icon { font-size: 38px; }
+.keeper-name { font-size: 27px; font-weight: 900; color: #ffd76a; }
+.keeper-species { font-size: 15.5px; font-weight: 800; color: #bfe3c8; }
+.keeper-passive { font-size: 15.5px; line-height: 1.4; }
+.keeper-deck { font-size: 14px; font-weight: 800; opacity: .8; }
+.menu .modes { margin: 0 0 18px; }
+.menu .mode-card { padding: 14px 16px; }
+.menu .mode-icon { font-size: 30px; } .menu .mode-name { font-size: 22px; }
+.menu .mode-text { font-size: 14.5px; }
+.menu-hero h1 { font-size: 44px; }
+.menu .tagline { font-size: 19px; margin: 10px 0; }
+
+.menu .how { font-size: 15.5px; }
+.menu-h { margin: 10px 0 8px; font-size: 24px; }
+.keeper-card { padding: 11px 15px; } .keeper-icon { font-size: 30px; }
+.keeper-name { font-size: 24px; }
+.builds { margin: 2px 0 8px; } .builds span { padding: 4px 12px; font-size: 15px; }

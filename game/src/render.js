@@ -5,7 +5,7 @@ import { CARDS, RELICS, TONICS, resolveCard } from './cards.js';
 import { EVENTS } from './events.js';
 import { ENEMIES, intentLabel } from './enemies.js';
 import { ROOM_KINDS, reachableRooms, nodeById } from './map.js';
-import { MODES, GOALS } from './state.js';
+import { MODES, GOALS, KEEPERS, keeperById } from './state.js';
 import { cardCost } from './combat.js';
 import { kancilSvg, enemySvg, cardHtml, cardTag, orchardScene } from './art.js';
 
@@ -19,7 +19,8 @@ export function scaleStrip() {
   const rooms = 27;
   return `<footer class="scale-strip">🃏 <b>${CARDS.length} cards</b> · 👹 <b>${ENEMIES.length} pests</b>
     · 🏮 <b>${RELICS.length} relics</b> · 🧪 <b>${TONICS.length} tonics</b> · ❓ <b>${EVENTS.length} grove events</b>
-    · 🗺 <b>${rooms} rooms</b> · 🏆 <b>${GOALS.length} goals</b> · 🌳 <b>${MODES.length} modes</b></footer>`;
+    · 🗺 <b>${rooms} rooms</b> · 🏆 <b>${GOALS.length} goals</b> · 🌳 <b>${MODES.length} modes</b>
+    · 🐾 <b>${KEEPERS.length} keepers</b></footer>`;
 }
 
 // Next-turn forecast: total incoming damage from the shown intents vs
@@ -59,28 +60,37 @@ export function topBar(run) {
   </header>`;
 }
 
-export function menuScreen(best) {
+export function menuScreen(best, selectedKeeper = 'kancil') {
+  const keepers = KEEPERS.map((k) => `<button class="keeper-card ${k.id === selectedKeeper ? 'chosen' : ''}"
+      data-action="keeper" data-idx="${k.id}">
+      <span class="keeper-icon">${k.icon}</span>
+      <span class="keeper-name">${k.name}</span>
+      <span class="keeper-species">${k.species} · ♥ ${k.hp}</span>
+      <span class="keeper-passive">${k.passive}</span>
+      <span class="keeper-deck">Starter deck: ${k.deck.length} cards</span></button>`).join('');
   const modes = MODES.map((m) => `<button class="mode-card" data-action="mode" data-idx="${m.id}">
       <span class="mode-icon">${m.icon}</span><span class="mode-name">${m.name}</span>
       <span class="mode-text">${m.text}</span></button>`).join('');
   const goals = GOALS.map((g) => `<li><b>${g.name}</b> — ${g.text}</li>`).join('');
   return `<main class="screen menu">
-    <div class="menu-hero">${kancilSvg(190)}
+    <div class="menu-hero">${kancilSvg(138)}
       <div><h1>Kancil's Lantern Orchard</h1>
       <p class="tagline">A roguelike deckbuilder: draft <b>${CARDS.length} cards</b> into combo, poison,
       pierce and execute builds, out-plan <b>${ENEMIES.length} pests</b> whose intents you can read,
       cross a <b>branching map of 27 rooms</b> that ends at Old Blightback, collect
       <b>${RELICS.length} relics</b> and <b>${TONICS.length} sap tonics</b>, brave
-      <b>${EVENTS.length} grove events</b>, chase <b>${GOALS.length} goals</b> across <b>${MODES.length} modes</b>.</p>
+      <b>${EVENTS.length} grove events</b>, chase <b>${GOALS.length} goals</b> across <b>${MODES.length} modes</b> as one of <b>${KEEPERS.length} keepers</b>.</p>
       <div class="builds">
         <span>🪘 <b>COMBO</b> chains</span><span>☠ <b>POISON</b> stacks</span>
         <span>📌 <b>PIERCE</b> through Block</span><span>🍎 <b>EXECUTE</b> finishers</span>
         <span>✦ <b>POWER</b> engines</span><span>🛡 <b>GUARD</b> walls</span>
       </div>
-      <p class="how">🖱 Click a card, then click an enemy. Keys 1–9 play cards, <b>E</b> ends the turn,
-      <b>D</b> shows your deck. Energy refills each turn; block falls at turn start; poison ticks down.</p>
+      <p class="how">🖱 Click a card, then an enemy. Keys 1–9 play cards, <b>E</b> ends the turn, <b>D</b> shows your deck.</p>
       ${best ? `<p class="best">Best run score: ${best}</p>` : ''}</div>
     </div>
+    <h2 class="menu-h">🐾 Choose your keeper — each drafts a different deck</h2>
+    <div class="keepers">${keepers}</div>
+    <h2 class="menu-h">🌳 Choose a mode</h2>
     <div class="modes">${modes}</div>
     <section class="goals-panel"><h2>🏆 ${GOALS.length} Run Goals</h2><ul>${goals}</ul></section>
     ${scaleStrip()}
@@ -178,7 +188,7 @@ export function combatScreen(run, selected) {
       <div class="hero">
         <div class="intent hero-intent">Turn ${c.turn} · ${c.kind === 'boss' ? 'BOSS FIGHT' : c.kind === 'elite' ? 'ELITE FIGHT' : 'Pest battle'}</div>
         ${kancilSvg(122)}
-        <div class="enemy-name">Kancil, Lantern Keeper</div>
+        <div class="enemy-name">${keeperById(run.keeper).name}, ${keeperById(run.keeper).species}</div>
         <div class="hpbar hero-hp"><span style="width:${Math.round((run.hp / run.maxHp) * 100)}%"></span>
           <label>♥ ${run.hp}/${run.maxHp}</label></div>
         <div class="badges">${statusBadges([['🛡', c.block, 'Block'], ['💪', c.strength, 'Strength'],

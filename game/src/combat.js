@@ -20,7 +20,7 @@ export function startCombat(run, kind, floor) {
   const enemies = ids.map((id, i) => {
     const def = enemyById(id);
     const hp = Math.round(def.hp * hpScale(run, floor));
-    return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: has(run, 'emberlantern') ? 3 : 0,
+    return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: (has(run, 'emberlantern') ? 3 : 0) + (run.keeper === 'bajing' ? 2 : 0),
       weak: has(run, 'fan') ? 1 : 0, vuln: has(run, 'mirror') ? 1 : 0,
       strength: (run.mode === 'storm' ? 1 : 0) + (run.feastBuff ? 1 : 0),
       moveIdx: Math.floor(run.rng() * def.moves.length) };
@@ -30,9 +30,10 @@ export function startCombat(run, kind, floor) {
     drawPile: shuffle(run, run.deck.map((c) => ({ ...c }))),
     hand: [], discard: [], exhausted: [],
     energy: 3 + (has(run, 'boot') ? 1 : 0), maxEnergy: 3,
-    block: has(run, 'bell') ? 4 : 0,
+    block: (has(run, 'bell') ? 4 : 0) + (run.keeper === 'kancil' ? 4 : 0),
     strength: has(run, 'kite') ? 1 : 0,
-    thorns: (has(run, 'anchor') ? 3 : 0) + (has(run, 'thornboots') ? 2 : 0), weak: 0, poison: 0, powers: [],
+    thorns: (has(run, 'anchor') ? 3 : 0) + (has(run, 'thornboots') ? 2 : 0)
+      + (run.keeper === 'kukang' ? 3 : 0), weak: 0, poison: 0, powers: [],
     cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false, dmgThisTurn: 0,
     floaters: [], over: null,
   };

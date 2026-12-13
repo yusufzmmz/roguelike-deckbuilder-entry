@@ -12,11 +12,12 @@ const app = document.getElementById('app');
 let run = null;
 let selected = null;
 let deckOpen = false;
+let selectedKeeper = 'kancil';
 let best = Number(localStorage.getItem('kancil-best') || 0) || null;
 
 function render() {
   let html = R.topBar(run);
-  if (!run) html += R.menuScreen(best);
+  if (!run) html += R.menuScreen(best, selectedKeeper);
   else if (run.screen === 'map') html += R.mapScreen(run);
   else if (run.screen === 'combat') html += R.combatScreen(run, selected);
   else if (run.screen === 'reward') html += R.rewardScreen(run);
@@ -58,9 +59,9 @@ function startMode(mode) {
   const seed = mode === 'daily'
     ? today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate()
     : Math.floor(Math.random() * 1e9);
-  run = newRun(mode, seed);
+  run = newRun(mode, seed, selectedKeeper);
   if (mode === 'pilgrim') {
-    run.hp = 60; run.maxHp = 60; run.gold = 120;
+    run.maxHp = Math.min(60, run.maxHp); run.hp = run.maxHp; run.gold = 120;
     gainRelic(); gainTonic();
     note(run, 'The pilgrim starts frail, but the lantern is already lit.');
   }
@@ -191,6 +192,7 @@ const eventHelpers = {
 };
 
 function handle(action, idx) {
+  if (action === 'keeper') { selectedKeeper = idx; sfx.click(); render(); return; }
   if (action === 'mode') return startMode(idx);
   if (!run) return;
   switch (action) {
