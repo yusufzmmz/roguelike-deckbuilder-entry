@@ -1,4 +1,4 @@
-// Run state, seeded randomness, the 6 modes, 32 run goals, 4 keepers.
+// Run state, seeded randomness, the 6 modes, 38 run goals, 4 keepers.
 
 import { buildMap } from './map.js';
 
@@ -61,6 +61,12 @@ export const GOALS = [
   { id:'retain', name:'Patient Hunter', text:'Win a battle holding a Retain card.' },
   { id:'blightwin', name:'Moonbreaker', text:'Win a Blight Moon run.' },
   { id:'keeper4', name:'Four Keepers', text:'Win a battle as Musang the Glow-Keeper.' },
+  { id:'nova5', name:'Nova Habit', text:'Fire 5 Lantern Novas in one run.' },
+  { id:'deck30', name:'Living Canopy', text:'Grow your deck to 30 cards.' },
+  { id:'relic8', name:'Relic Vault', text:'Hold 8 relics at once.' },
+  { id:'elite4', name:'Elite Scourge', text:'Defeat 4 elite pests in one run.' },
+  { id:'bigturn50', name:'Supernova Turn', text:'Deal 50 damage in a single turn.' },
+  { id:'glow15', name:'Blinding', text:'Gain 15 Glow in a single turn.' },
 ];
 
 // Four playable keepers, each with its own starter deck and passive —

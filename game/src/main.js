@@ -45,6 +45,7 @@ function gainRelic() {
   if (relic.id === 'saddlebag') run.gold += 60;
   if (run.relics.length >= 3) completeGoal(run, 'relic3');
   if (run.relics.length >= 5) completeGoal(run, 'relic5');
+  if (run.relics.length >= 8) completeGoal(run, 'relic8');
   return `${relic.icon} ${relic.name}`;
 }
 function gainTonic() {
@@ -118,7 +119,8 @@ function claimReward() {
   run.battlesWon++;
   completeGoal(run, 'first');
   if (c.kind === 'elite') { completeGoal(run, 'elite'); run.elitesDown = (run.elitesDown || 0) + 1;
-    if (run.elitesDown >= 2) completeGoal(run, 'elite2'); }
+    if (run.elitesDown >= 2) completeGoal(run, 'elite2');
+    if (run.elitesDown >= 4) completeGoal(run, 'elite4'); }
   if (run.deck.length <= 12) completeGoal(run, 'lean');
   if (!c.tookDamage) completeGoal(run, 'flawless');
   let gold = c.kind === 'boss' ? 150 : c.kind === 'elite' ? 80 : 32 + Math.floor(run.rng() * 26);
@@ -162,6 +164,7 @@ function draftCard(idx) {
     note(run, `Drafted ${resolveCard(entry).name}. Deck: ${run.deck.length} cards.`);
     if (run.deck.length >= 20) completeGoal(run, 'deck20');
     if (run.deck.length >= 25) completeGoal(run, 'deck25');
+    if (run.deck.length >= 30) completeGoal(run, 'deck30');
     sfx.card();
   } else note(run, 'Skipped the draft. A lean deck draws its best cards oftener.');
   const wasBoss = run.room && run.room.kind === 'boss';
@@ -189,6 +192,7 @@ const eventHelpers = {
     run.deck.push(entry);
     if (run.deck.length >= 20) completeGoal(run, 'deck20');
     if (run.deck.length >= 25) completeGoal(run, 'deck25');
+    if (run.deck.length >= 30) completeGoal(run, 'deck30');
     return resolveCard(entry).name;
   },
 };
@@ -235,6 +239,7 @@ function handle(action, idx) {
         run.shop.cards.splice(Number(idx), 1);
         if (run.deck.length >= 20) completeGoal(run, 'deck20');
         if (run.deck.length >= 25) completeGoal(run, 'deck25');
+    if (run.deck.length >= 30) completeGoal(run, 'deck30');
         note(run, `Bought ${resolveCard(item.entry).name}.`);
         sfx.coin();
       }

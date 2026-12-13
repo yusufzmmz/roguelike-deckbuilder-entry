@@ -32,17 +32,19 @@ export function startCombat(run, kind, floor) {
     drawPile: shuffle(run, run.deck.map((c) => ({ ...c }))),
     hand: [], discard: [], exhausted: [],
     energy: 3 + (has(run, 'boot') ? 1 : 0), maxEnergy: 3,
-    block: (has(run, 'bell') ? 4 : 0) + (run.keeper === 'kancil' ? 4 : 0),
+    block: (has(run, 'bell') ? 4 : 0) + (has(run, 'dawnstone') ? 6 : 0) + (run.keeper === 'kancil' ? 4 : 0),
     strength: (has(run, 'kite') ? 1 : 0) + (has(run, 'embercrown') ? 1 : 0),
     glow: (has(run, 'glowjar') ? 2 : 0) + (has(run, 'retainsatchel') ? 1 : 0)
-      + (has(run, 'embercrown') ? 1 : 0) + (run.keeper === 'musang' ? 2 : 0),
+      + (has(run, 'embercrown') ? 1 : 0) + (has(run, 'dawnstone') ? 1 : 0)
+      + (has(run, 'emberboots') ? 1 : 0) + (run.keeper === 'musang' ? 2 : 0),
     glowThisTurn: 0,
     thorns: (has(run, 'anchor') ? 3 : 0) + (has(run, 'thornboots') ? 2 : 0)
+      + (has(run, 'emberboots') ? 2 : 0)
       + (run.keeper === 'kukang' ? 3 : 0), weak: 0, poison: 0, powers: [],
     cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false, dmgThisTurn: 0,
     floaters: [], over: null,
   };
-  drawCards(run, 5 + (has(run, 'lens') ? 1 : 0) + (has(run, 'retainsatchel') ? 1 : 0));
+  drawCards(run, 5 + (has(run, 'lens') ? 1 : 0) + (has(run, 'retainsatchel') ? 1 : 0) + (has(run, 'patientring') ? 1 : 0));
   run.feastBuff = false;
   run.screen = 'combat';
   note(run, `${enemies.map((e) => e.name).join(' + ')} blocks the path!`);
@@ -74,6 +76,7 @@ export function damageEnemy(run, enemy, amount, label, pierce = false) {
   enemy.hp -= dealt;
   c.dmgThisTurn = (c.dmgThisTurn || 0) + dealt;
   if (c.dmgThisTurn >= 30) completeGoal(run, 'bigturn', c.floaters);
+  if (c.dmgThisTurn >= 50) completeGoal(run, 'bigturn50', c.floaters);
   const x = 62 + enemy.uid * 17;
   floater(c, dealt > 0 ? `-${dealt}` : 'BLOCKED!', dealt > 0 ? 'hit' : 'blocked', x, 30);
   if (label) floater(c, label, 'callout', x, 22);
@@ -99,17 +102,21 @@ export function gainGlow(run, n) {
   if (!c || n <= 0) return;
   c.glow += n; c.glowThisTurn = (c.glowThisTurn || 0) + n;
   if (c.glowThisTurn >= 10) completeGoal(run, 'glow10', c.floaters);
+  if (c.glowThisTurn >= 15) completeGoal(run, 'glow15', c.floaters);
   floater(c, `✦ GLOW ${c.glow}/5`, 'glow', 22, 58);
   while (c.glow >= 5 && !c.over) {
     c.glow -= 5;
     let nova = 12 + (has(run, 'novaprism') ? 6 : 0);
-    for (const p of c.powers) if (p.id === 'novacore') nova += p.up ? 14 : 8;
+    for (const p of c.powers) { if (p.id === 'novacore') nova += p.up ? 14 : 8;
+      if (p.id === 'novathorns') nova += p.up ? 10 : 6; }
     floater(c, `🏮 LANTERN NOVA ${nova}!`, 'nova', 50, 12);
     c.enemies.filter((e) => e.hp > 0).forEach((e) => damageEnemy(run, e, nova, 'NOVA!'));
     run.novas = (run.novas || 0) + 1;
     completeGoal(run, 'nova1', c.floaters);
     if (run.novas >= 3) completeGoal(run, 'nova3', c.floaters);
+    if (run.novas >= 5) completeGoal(run, 'nova5', c.floaters);
     if (has(run, 'dawnbell')) run.hp = Math.min(run.maxHp, run.hp + 3);
+    if (has(run, 'novabell')) run.hp = Math.min(run.maxHp, run.hp + 4);
     checkCombatEnd(run);
   }
 }
@@ -195,6 +202,7 @@ export function playCard(run, handIdx, targetIdx) {
   if (card.energy) c.energy += card.energy;
   if (card.power) {
     c.powers.push({ id: card.power, up: card.up });
+    if (card.power === 'novathorns') c.thorns += card.up ? 3 : 2;
     if (card.power === 'crown') c.thorns += card.up ? 5 : 3;
     if (card.power === 'thornmail') c.thorns += card.up ? 4 : 2;
     if (c.powers.length >= 3) completeGoal(run, 'power3', c.floaters);
@@ -248,6 +256,7 @@ export function endTurn(run) {
   c.hand = kept;
   if (kept.length) floater(c, `🃏 RETAIN ${kept.length}`, 'callout', 50, 66);
   for (const p of c.powers) {
+    if (p.id === 'emberveil') gainGlow(run, 1);
     if (p.id === 'thornfield') c.enemies.filter((e) => e.hp > 0)
       .forEach((e) => damageEnemy(run, e, p.up ? 5 : 3, 'THORN FIELD!'));
   }
@@ -314,7 +323,11 @@ export function endTurn(run) {
     if (p.id === 'glowroots') { c.block += p.up ? 6 : 3; gainGlow(run, 1); }
     if (p.id === 'mothcourt' && p.up) drawCards(run, 1);
     if (p.id === 'brightthorns') { c.thorns += p.up ? 3 : 2; gainGlow(run, 1); }
+    if (p.id === 'dawnchorus') { drawCards(run, 1); gainGlow(run, p.up ? 2 : 1); }
+    if (p.id === 'emberveil') c.block += p.up ? 8 : 5;
+    if (p.id === 'patientmoon') { run.hp = Math.min(run.maxHp, run.hp + (p.up ? 4 : 2)); gainGlow(run, 1); }
   }
+  if (has(run, 'sunamulet')) run.hp = Math.min(run.maxHp, run.hp + 3);
   if (has(run, 'tortoise')) c.block += 2;
   if (has(run, 'canteen')) run.hp = Math.min(run.maxHp, run.hp + 2);
   checkCombatEnd(run);

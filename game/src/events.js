@@ -1,4 +1,4 @@
-// Twenty named Strange Grove events. Each choice is a real trade: gold for
+// Twenty-four named Strange Grove events. Each choice is a real trade: gold for
 // blood, a card for a curse-free prune, healing for a harder road ahead.
 // apply(run, helpers) returns a log line; helpers give draft/relic rolls.
 export const EVENTS = [
@@ -254,6 +254,55 @@ export const EVENTS = [
       { label:'🏮 Light every lantern — heal 10, gain a tonic', apply(run, h) {
         run.hp = Math.min(run.maxHp, run.hp + 10); const t = h.gainTonic();
         return t ? `The grove glows back. +10 HP, ${t}.` : 'The grove glows back. +10 HP.';
+      } },
+    ] },
+  { id:'dawnmarket', icon:'🌅', name:'Dawn Market',
+    text:'A market that exists only at first light. Prices are honest, briefly.',
+    choices:[
+      { label:'🃏 Buy a card — 55 gold', apply(run, h) {
+        if (run.gold < 55) return 'The stalls fold away. Not enough gold.';
+        run.gold -= 55; return `Drafted ${h.draftCard()} at dawn prices.`;
+      } },
+      { label:'🧪 Buy a tonic — 35 gold', apply(run, h) {
+        if (run.gold < 35) return 'First light, last chance, empty purse.';
+        run.gold -= 35; const t = h.gainTonic();
+        return t ? `You gain ${t}.` : 'Your tonic belt is full.';
+      } },
+    ] },
+  { id:'embergrove', icon:'🔥', name:'Ember Grove',
+    text:'Trees that smoulder without burning. The air tastes of cinnamon and warning.',
+    choices:[
+      { label:'🔥 Warm your hands — heal 14, pests +1 Strength next fight', apply(run) {
+        run.feastBuff = true; run.hp = Math.min(run.maxHp, run.hp + 14);
+        return 'Warmth with a price tag. +14 HP.';
+      } },
+      { label:'🪙 Gather ember-fruit — +65 gold, take 6 damage', apply(run) {
+        run.gold += 65; run.hp = Math.max(1, run.hp - 6);
+        return 'Sweet, hot, profitable. +65 gold, -6 HP.';
+      } },
+    ] },
+  { id:'patientstone', icon:'🪨', name:'Patient Stone',
+    text:'A stone that has waited a thousand years. It can wait for your answer too.',
+    choices:[
+      { label:'🃏 Sit and learn — draft a card, lose 20 gold', apply(run, h) {
+        if (run.gold < 20) return 'The stone accepts only paying students.';
+        run.gold -= 20; return `The stone teaches: ${h.draftCard()}.`;
+      } },
+      { label:'🙏 Rest against it — heal 18 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 18);
+        return 'A thousand years of patience, borrowed. +18 HP.';
+      } },
+    ] },
+  { id:'novashrine2', icon:'💥', name:'Shrine of the Fifth Glow',
+    text:'Five lanterns, four lit. The fifth waits for a keeper brave or foolish enough.',
+    choices:[
+      { label:'🏮 Light the fifth — gain a relic, take 8 damage', apply(run, h) {
+        run.hp = Math.max(1, run.hp - 8); const r = h.gainRelic();
+        return r ? `Nova-light! The shrine grants ${r}. -8 HP.` : 'The shrine is spent.';
+      } },
+      { label:'✦ Bask in it — heal 12, gain 40 gold', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 12); run.gold += 40;
+        return 'Warm and richer. +12 HP, +40 gold.';
       } },
     ] },
 ];
