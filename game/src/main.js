@@ -125,6 +125,7 @@ function claimReward() {
   if (run.relics.includes('coin')) gold = Math.round(gold * 1.25);
   if (run.relics.includes('compass') && c.kind !== 'battle') gold += 30;
   if (run.mode === 'storm') gold = Math.round(gold * 1.5);
+  if (run.mode === 'blightmoon') gold = Math.round(gold * 2);
   run.gold += gold;
   if (run.gold >= 200) completeGoal(run, 'rich');
   if (run.gold >= 350) completeGoal(run, 'gold500');
@@ -139,7 +140,8 @@ function claimReward() {
     completeGoal(run, 'boss');
     if (run.mode === 'daily') completeGoal(run, 'dailywin');
     if (run.mode === 'storm') completeGoal(run, 'stormwin');
-    run.score += Math.round((500 + run.hp * 5) * (run.mode === 'storm' ? 1.5 : 1));
+    if (run.mode === 'blightmoon') completeGoal(run, 'blightwin');
+    run.score += Math.round((500 + run.hp * 5) * (run.mode === 'storm' ? 1.5 : run.mode === 'blightmoon' ? 2 : 1));
     if (run.mode === 'endless') {
       run.loop++;
       if (run.loop >= 2) completeGoal(run, 'deep');
@@ -313,13 +315,15 @@ document.addEventListener('keydown', (ev) => {
 // ---- Deterministic screenshot setups (real game states, seeded) ----
 function shotSetup(kind) {
   run = newRun('run', 20261212);
-  run.deck.push({ id:'quake', up:false }, { id:'swarm', up:false },
+  run.deck.push({ id:'novabrand', up:true }, { id:'everglow', up:false },
+    { id:'lanternarc', up:false }, { id:'keeperoath', up:false },
+    { id:'quake', up:false }, { id:'swarm', up:false },
     { id:'veil', up:true }, { id:'reaper', up:false }, { id:'bomb', up:false },
     { id:'armor', up:false }, { id:'moon', up:false }, { id:'spear', up:true },
     { id:'gale', up:false }, { id:'venomfang', up:false }, { id:'emberheart', up:false },
     { id:'secondwind', up:true }, { id:'thornburst', up:false }, { id:'frostgrove', up:false });
-  run.relics = ['bell', 'lens', 'quiver', 'prism', 'mirror', 'whetstone', 'spectacles'];
-  run.tonics = ['red', 'black'];
+  run.relics = ['bell', 'lens', 'quiver', 'prism', 'mirror', 'whetstone', 'spectacles', 'glowjar', 'novaprism'];
+  run.tonics = ['nova', 'black'];
   run.gold = 246; run.hp = 54;
   run.goalsDone = new Set(['first', 'elite', 'relic3', 'flawless', 'combo6', 'poison', 'rich', 'bigturn', 'power3']);
   if (kind === 'menu') { run = null; return; }
@@ -332,8 +336,8 @@ function shotSetup(kind) {
   }
   if (kind === 'reward') {
     run.room = run.map[3][3];
-    run.reward = { gold: 110, relic: 'prism', tonic: 'black',
-      cards: [{ id:'thornburst', up:false }, { id:'frostgrove', up:false }, { id:'lanternfest', up:false }] };
+    run.reward = { gold: 110, relic: 'novaprism', tonic: 'nova',
+      cards: [{ id:'novabrand', up:false }, { id:'everglow', up:false }, { id:'novachant', up:false }] };
     run.screen = 'reward';
     note(run, 'Hornbill Captain down! Draft a rare card for the boss road.');
     return;
@@ -355,8 +359,8 @@ function shotSetup(kind) {
       foe('locust', 'Locust Cloud', 'normal', 'swarm', 70, 24, 40, 2, 0, 0,
         [{k:'atk2',n:4},{k:'buff',n:1},{k:'atk',n:8},{k:'atk2',n:5}]),
     ];
-    c.hand = ['gale', 'secondwind', 'venomfang', 'veil', 'thornburst']
-      .map((id) => ({ id, up: id === 'veil' || id === 'secondwind' }));
+    c.hand = ['novabrand', 'lanternarc', 'glowstrike', 'veil', 'keeperoath']
+      .map((id) => ({ id, up: id === 'veil' || id === 'novabrand' }));
     c.cardsThisTurn = 2;
   } else {
     c.enemies = [
@@ -365,18 +369,18 @@ function shotSetup(kind) {
       foe('aphid', 'Aphid Swarm', 'normal', 'swarm', 95, 18, 30, 1, 4, 0,
         [{k:'atk',n:5},{k:'atk2',n:3},{k:'buff',n:1},{k:'atk',n:7}]),
     ];
-    c.hand = ['blightbane', 'quake', 'emberheart', 'mistveil', 'mooncleaver']
-      .map((id) => ({ id, up: id === 'mistveil' }));
+    c.hand = ['novabrand', 'lanternarc', 'everglow', 'dawnveil', 'sunspike']
+      .map((id) => ({ id, up: id === 'dawnveil' || id === 'novabrand' }));
     c.cardsThisTurn = 1;
   }
-  c.energy = 3; c.block = 14; c.strength = 2; c.turn = boss ? 6 : 4;
-  c.powers = [{ id:'swarm', up:false }, { id:'emberheart', up:false }];
+  c.energy = 3; c.block = 14; c.strength = 2; c.turn = boss ? 6 : 4; c.glow = 4;
+  c.powers = [{ id:'everglow', up:false }, { id:'emberheart', up:false }];
   c.discard = run.deck.slice(0, 7); c.exhausted = run.deck.slice(0, 2);
   c.floaters = [
     { text:'-18', cls:'hit', x:boss ? 62 : 54, y:15 },
     { text: boss ? '☠ POISON 12' : '☠ POISON 9', cls:'poison', x:boss ? 62 : 54, y:24 },
     { text:'+14 BLOCK', cls:'block', x:22, y:17 },
-    { text: boss ? 'POISON IS TICKING!' : 'ELITE DOWN SOON!', cls:'callout', x:boss ? 30 : 50, y:6 },
+    { text:'🏮 GLOW 4/5 — NOVA NEXT!', cls:'nova', x:50, y:6 },
   ];
   run.screen = 'combat';
 }

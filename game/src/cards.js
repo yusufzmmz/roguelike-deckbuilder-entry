@@ -1,4 +1,7 @@
-// Card catalogue: 96 named cards in three families. Every card is data;
+// Card catalogue: 120 named cards in three families (52 attacks,
+// 44 skills, 24 powers), including the v4 Lantern Glow build: Glow
+// cards charge the lantern, every 5 Glow fires a Lantern Nova, and
+// Retain cards stay in hand at end of turn instead of discarding. Every card is data;
 // combat.js interprets the effect fields, so a new card is one line here.
 // Fields: cost, type, rarity, icon, text, then any of dmg / hits / dmgAll /
 // block / draw / energy / poison / poisonAll / weak / weakAll / vuln /
@@ -52,7 +55,18 @@ export const CARDS = [
   { id:'geckodash', name:'Gecko Dash', cost:1, type:'attack', rarity:'common', icon:'🦎', text:'Deal 4 damage. Gain 6 Block. Combo: +4 Block.', dmg:4, block:6, comboBlock:4, up:{dmg:6, block:8, comboBlock:6, text:'Deal 6 damage. Gain 8 Block. Combo: +6 Block.'} },
   { id:'blightbane', name:'Blightbane Arrow', cost:2, type:'attack', rarity:'rare', icon:'🏹', text:'Deal 10 damage. Pierce. Execute: +12 below half HP.', dmg:10, pierce:true, execute:12, up:{dmg:14, execute:18, text:'Deal 14 damage. Pierce. Execute: +18 below half HP.'} },
   { id:'drumroll', name:'Drumroll Barrage', cost:1, type:'attack', rarity:'uncommon', icon:'🥁', text:'Deal 2 damage 3 times. Combo: +1 damage a hit.', dmg:2, hits:3, combo:1, up:{dmg:3, text:'Deal 3 damage 3 times. Combo: +1 damage a hit.'} },
-  // ---- Skills (35) ----
+  // ---- v4 Lantern Glow attacks: charge the lantern, 5 Glow = Nova ----
+  { id:'glowstrike', name:'Glowstrike', cost:1, type:'attack', rarity:'common', icon:'✦', text:'Deal 6 damage. Gain 2 Glow.', dmg:6, glow:2, up:{dmg:9, glow:3, text:'Deal 9 damage. Gain 3 Glow.'} },
+  { id:'lanternarc', name:'Lantern Arc', cost:2, type:'attack', rarity:'uncommon', icon:'🏮', text:'Deal 9 damage to ALL. Gain 2 Glow.', dmgAll:9, glow:2, up:{dmgAll:13, glow:3, text:'Deal 13 damage to ALL. Gain 3 Glow.'} },
+  { id:'embertalon', name:'Ember Talon', cost:1, type:'attack', rarity:'common', icon:'🔥', text:'Deal 5 damage. Combo: gain 2 Glow.', dmg:5, comboGlow:2, up:{dmg:8, comboGlow:3, text:'Deal 8 damage. Combo: gain 3 Glow.'} },
+  { id:'novabrand', name:'Novabrand', cost:2, type:'attack', rarity:'rare', icon:'💥', text:'Deal 12 damage. Gain 3 Glow. Retain.', dmg:12, glow:3, retain:true, up:{dmg:17, glow:4, text:'Deal 17 damage. Gain 4 Glow. Retain.'} },
+  { id:'duskfang', name:'Dusk Fang', cost:1, type:'attack', rarity:'uncommon', icon:'🌆', text:'Deal 7 damage. Execute: +8 below half HP. Gain 1 Glow.', dmg:7, execute:8, glow:1, up:{dmg:10, execute:12, text:'Deal 10 damage. Execute: +12 below half HP. Gain 1 Glow.'} },
+  { id:'fireflyrain', name:'Firefly Rain', cost:2, type:'attack', rarity:'uncommon', icon:'🌧', text:'Deal 3 damage 3 times. Gain 2 Glow.', dmg:3, hits:3, glow:2, up:{dmg:4, glow:3, text:'Deal 4 damage 3 times. Gain 3 Glow.'} },
+  { id:'wispbite', name:'Wisp Bite', cost:0, type:'attack', rarity:'common', icon:'👻', text:'Deal 3 damage. Gain 1 Glow.', dmg:3, glow:1, up:{dmg:5, glow:2, text:'Deal 5 damage. Gain 2 Glow.'} },
+  { id:'sunspike', name:'Sunspike', cost:3, type:'attack', rarity:'rare', icon:'☀', text:'Deal 20 damage. Pierce. Gain 2 Glow.', dmg:20, pierce:true, glow:2, up:{dmg:28, glow:3, text:'Deal 28 damage. Pierce. Gain 3 Glow.'} },
+  { id:'glowvenom', name:'Glowvenom', cost:1, type:'attack', rarity:'uncommon', icon:'🧪', text:'Deal 4 damage. Apply 4 Poison. Gain 1 Glow.', dmg:4, poison:4, glow:1, up:{dmg:6, poison:6, glow:2, text:'Deal 6 damage. Apply 6 Poison. Gain 2 Glow.'} },
+  { id:'keeperoath', name:"Keeper's Oath", cost:2, type:'attack', rarity:'rare', icon:'🦌', text:'Deal 10 damage. Gain 10 Block. Gain 2 Glow. Retain.', dmg:10, block:10, glow:2, retain:true, up:{dmg:14, block:14, glow:3, text:'Deal 14 damage. Gain 14 Block. Gain 3 Glow. Retain.'} },
+  // ---- Skills (44) ----
   { id:'guard', name:'Leaf Guard', cost:1, type:'skill', rarity:'starter', icon:'🍃', text:'Gain 5 Block.', block:5, up:{block:8, text:'Gain 8 Block.'} },
   { id:'wall', name:'Bark Wall', cost:2, type:'skill', rarity:'common', icon:'🧱', text:'Gain 11 Block.', block:11, up:{block:16, text:'Gain 16 Block.'} },
   { id:'pouch', name:'Seed Pouch', cost:1, type:'skill', rarity:'starter', icon:'👝', text:'Draw 2 cards.', draw:2, up:{draw:3, text:'Draw 3 cards.'} },
@@ -88,7 +102,17 @@ export const CARDS = [
   { id:'doublegraft', name:'Double Graft', cost:2, type:'skill', rarity:'rare', icon:'🔪', text:'Gain 2 Strength. Draw 1 card.', strength:2, draw:1, up:{strength:3, text:'Gain 3 Strength. Draw 1 card.'} },
   { id:'raincall', name:'Raincall', cost:2, type:'skill', rarity:'rare', icon:'🌧', text:'Heal 8 HP. Apply 2 Weak to ALL.', heal:8, weakAll:2, up:{heal:12, weakAll:3, text:'Heal 12 HP. Apply 3 Weak to ALL.'} },
   { id:'lanternwall', name:'Lantern Wall', cost:3, type:'skill', rarity:'rare', icon:'🏮', text:'Gain 20 Block. Draw 2 cards.', block:20, draw:2, up:{block:28, draw:3, text:'Gain 28 Block. Draw 3 cards.'} },
-  // ---- Powers (19): stay in play for the whole fight ----
+  // ---- v4 Glow / Retain skills ----
+  { id:'kindle', name:'Kindle', cost:0, type:'skill', rarity:'common', icon:'🕯', text:'Gain 2 Glow. Draw 1 card.', glow:2, draw:1, up:{glow:3, draw:2, text:'Gain 3 Glow. Draw 2 cards.'} },
+  { id:'lanternoil', name:'Lantern Oil', cost:1, type:'skill', rarity:'common', icon:'🫗', text:'Gain 3 Glow. Gain 5 Block.', glow:3, block:5, up:{glow:4, block:8, text:'Gain 4 Glow. Gain 8 Block.'} },
+  { id:'patientguard', name:'Patient Guard', cost:1, type:'skill', rarity:'uncommon', icon:'🛡', text:'Gain 9 Block. Retain.', block:9, retain:true, up:{block:14, text:'Gain 14 Block. Retain.'} },
+  { id:'glowfeast', name:'Glowfeast', cost:2, type:'skill', rarity:'uncommon', icon:'🍊', text:'Heal 6 HP. Gain 2 Glow. Draw 1 card.', heal:6, glow:2, draw:1, up:{heal:9, glow:3, text:'Heal 9 HP. Gain 3 Glow. Draw 1 card.'} },
+  { id:'wicktrim', name:'Wick Trim', cost:1, type:'skill', rarity:'rare', icon:'✂', text:'Gain 1 Energy. Gain 2 Glow. Draw 2 cards.', energy:1, glow:2, draw:2, up:{glow:3, draw:3, text:'Gain 1 Energy. Gain 3 Glow. Draw 3 cards.'} },
+  { id:'dawnveil', name:'Dawn Veil', cost:2, type:'skill', rarity:'rare', icon:'🌅', text:'Gain 12 Block. Gain 2 Glow. Retain.', block:12, glow:2, retain:true, up:{block:17, glow:3, text:'Gain 17 Block. Gain 3 Glow. Retain.'} },
+  { id:'sparks', name:'Pocket Sparks', cost:0, type:'skill', rarity:'common', icon:'✨', text:'Gain 1 Glow. Combo: gain 2 more Glow.', glow:1, comboGlow:2, up:{glow:2, comboGlow:3, text:'Gain 2 Glow. Combo: gain 3 more Glow.'} },
+  { id:'secondwick', name:'Second Wick', cost:1, type:'skill', rarity:'uncommon', icon:'🏮', text:'Draw 2 cards. Gain 1 Glow. Retain.', draw:2, glow:1, retain:true, up:{draw:3, glow:2, text:'Draw 3 cards. Gain 2 Glow. Retain.'} },
+  { id:'novachant', name:'Nova Chant', cost:3, type:'skill', rarity:'rare', icon:'🎆', text:'Gain 5 Glow. Draw 2 cards. Exhaust.', glow:5, draw:2, exhaust:true, up:{glow:7, draw:3, text:'Gain 7 Glow. Draw 3 cards. Exhaust.'} },
+  // ---- Powers (24): stay in play for the whole fight ----
   { id:'swarm', name:'Firefly Swarm', cost:2, type:'power', rarity:'uncommon', icon:'🪰', text:'Power: at turn start, apply 2 Poison to ALL.', power:'swarm', up:{text:'Power: at turn start, apply 3 Poison to ALL.'} },
   { id:'banyan', name:'Ancient Banyan', cost:3, type:'power', rarity:'rare', icon:'🌴', text:'Power: gain 4 Block at turn start.', power:'banyan', up:{text:'Power: gain 6 Block at turn start.'} },
   { id:'crown', name:'Thorn Crown', cost:2, type:'power', rarity:'uncommon', icon:'👑', text:'Power: gain 3 Thorns.', power:'crown', up:{text:'Power: gain 5 Thorns.'} },
@@ -108,6 +132,12 @@ export const CARDS = [
   { id:'stoneheart', name:'Stoneheart', cost:3, type:'power', rarity:'rare', icon:'🪨', text:'Power: gain 6 Block at turn start.', power:'stoneheart', up:{text:'Power: gain 9 Block at turn start.'} },
   { id:'goldleaf', name:'Goldleaf Canopy', cost:2, type:'power', rarity:'uncommon', icon:'🍂', text:'Power: gain 14 gold at turn start.', power:'goldleaf', up:{text:'Power: gain 22 gold at turn start.'} },
   { id:'secondskin', name:'Second Skin', cost:2, type:'power', rarity:'uncommon', icon:'🍃', text:'Power: heal 3 HP and gain 3 Block at turn start.', power:'secondskin', up:{text:'Power: heal 5 HP and gain 5 Block at turn start.'} },
+  // ---- v4 Glow powers ----
+  { id:'everglow', name:'Everglow', cost:2, type:'power', rarity:'rare', icon:'🏮', text:'Power: gain 1 Glow at turn start.', power:'everglow', up:{text:'Power: gain 2 Glow at turn start.'} },
+  { id:'novacore', name:'Nova Core', cost:2, type:'power', rarity:'rare', icon:'💥', text:'Power: your Lantern Nova deals +8 damage.', power:'novacore', up:{text:'Power: your Lantern Nova deals +14 damage.'} },
+  { id:'glowroots', name:'Glowroots', cost:2, type:'power', rarity:'uncommon', icon:'🌱', text:'Power: gain 1 Glow and 3 Block at turn start.', power:'glowroots', up:{text:'Power: gain 1 Glow and 6 Block at turn start.'} },
+  { id:'mothcourt', name:'Moth Court', cost:1, type:'power', rarity:'uncommon', icon:'🦋', text:'Power: gain 1 Glow whenever you play a Skill.', power:'mothcourt', up:{text:'Power: gain 1 Glow whenever you play a Skill, draw 1 at turn start.'} },
+  { id:'brightthorns', name:'Bright Thorns', cost:2, type:'power', rarity:'uncommon', icon:'🌵', text:'Power: gain 2 Thorns and 1 Glow at turn start.', power:'brightthorns', up:{text:'Power: gain 3 Thorns and 1 Glow at turn start.'} },
 ];
 
 export const cardById = (id) => CARDS.find((c) => c.id === id);
@@ -123,7 +153,7 @@ export const STARTER_DECK = [
   'jab', 'jab', 'jab', 'jab', 'guard', 'guard', 'guard', 'guard', 'swing', 'pouch',
 ].map((id) => ({ id, up: false }));
 
-// 26 named relics: passive run-long bonuses, won from elites and treasure.
+// 32 named relics: passive run-long bonuses, won from elites and treasure.
 export const RELICS = [
   { id:'bell', name:'Brass Bell', icon:'🔔', text:'Start each fight with 4 Block.' },
   { id:'gourd', name:'Rain Gourd', icon:'🍶', text:'Heal 4 HP after each battle.' },
@@ -151,9 +181,15 @@ export const RELICS = [
   { id:'thornboots', name:'Thorn Boots', icon:'🥾', text:'Start each fight with 2 Thorns.' },
   { id:'venomvial', name:'Venom Vial', icon:'🧪', text:'Your Poison cards apply +2 Poison.' },
   { id:'emberlantern', name:'Ember Lantern', icon:'🏮', text:'Enemies start each fight with 3 Poison.' },
+  { id:'glowjar', name:'Glow Jar', icon:'🫙', text:'Start each fight with 2 Glow.' },
+  { id:'novaprism', name:'Nova Prism', icon:'🔆', text:'Lantern Nova deals +6 damage.' },
+  { id:'wickkeeper', name:"Wick Keeper's Key", icon:'🗝', text:'Gain 1 Glow at the start of each turn.' },
+  { id:'retainsatchel', name:'Patient Satchel', icon:'🎒', text:'Draw 1 extra card on turn 1, start with 1 Glow.' },
+  { id:'dawnbell', name:'Dawn Bell', icon:'🔔', text:'Heal 3 HP whenever Lantern Nova fires.' },
+  { id:'embercrown', name:'Ember Crown', icon:'👑', text:'Start each fight with 1 Strength and 1 Glow.' },
 ];
 
-// 12 sap tonics: one-use bottles, 2 slots (3 with the Bottomless Flask).
+// 16 sap tonics: one-use bottles, 2 slots (3 with the Bottomless Flask).
 export const TONICS = [
   { id:'red', name:'Red Sap', icon:'🧪', text:'Heal 12 HP.', heal:12 },
   { id:'amber', name:'Amber Sap', icon:'🫙', text:'Gain 2 Energy.', energy:2 },
@@ -167,4 +203,8 @@ export const TONICS = [
   { id:'teal', name:'Teal Sap', icon:'🩵', text:'Gain 8 Block. Draw 2 cards.', block:8, draw:2 },
   { id:'copper', name:'Copper Sap', icon:'🧡', text:'Deal 8 to ALL. Apply 4 Poison to ALL.', dmgAll:8, poisonAll:4 },
   { id:'silver', name:'Silver Sap', icon:'🩶', text:'Gain 1 Energy. Draw 2 cards.', energy:1, draw:2 },
+  { id:'glow', name:'Glow Sap', icon:'✦', text:'Gain 4 Glow.', glow:4 },
+  { id:'nova', name:'Nova Sap', icon:'💥', text:'Gain 5 Glow and 6 Block.', glow:5, block:6 },
+  { id:'jade', name:'Jade Sap', icon:'💚', text:'Heal 10 HP. Gain 8 Block.', heal:10, block:8 },
+  { id:'violet2', name:'Dusk Sap', icon:'🌆', text:'Deal 10 damage to ALL. Gain 2 Glow.', dmgAll:10, glow:2 },
 ];

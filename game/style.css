@@ -248,3 +248,10 @@ h2 { font-size: 34px; color: #ffd76a; margin-bottom: 8px; }
 .keeper-card { padding: 11px 15px; } .keeper-icon { font-size: 30px; }
 .keeper-name { font-size: 24px; }
 .builds { margin: 2px 0 8px; } .builds span { padding: 4px 12px; font-size: 15px; }
+
+/* v4: Lantern Glow */
+.floater.glow { color: #ffd76a; font-size: 22px; }
+.floater.nova { color: #ffe9a8; font-size: 30px; text-shadow: 0 0 18px #ffb347, 0 2px 0 #7a3b00; }
+.badge.glow-badge { background: rgba(255,183,71,.25); border-color: #ffd76a; color: #ffe9a8; }
+.keepers { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .keepers { grid-template-columns: repeat(2, 1fr); } }

@@ -152,6 +152,8 @@ const RARITY_CLASS = { starter:'rar-starter', common:'rar-common', uncommon:'rar
 // reads as a plan at a glance: COMBO chains, POISON stacks, PIERCE and
 // EXECUTE finish, AoE sweeps, POWER stays.
 export function cardTag(card) {
+  if (card.glow || card.comboGlow) return '🏮 GLOW';
+  if (card.retain) return '🃏 RETAIN';
   if (card.type === 'power') return '✦ POWER';
   if (card.combo || card.comboDraw || card.comboEnergy || card.comboBlock || card.comboHits || card.comboPoison) return '🪘 COMBO';
   if (card.execute) return '🍎 EXECUTE';

@@ -1,4 +1,4 @@
-// Sixteen named Strange Grove events. Each choice is a real trade: gold for
+// Twenty named Strange Grove events. Each choice is a real trade: gold for
 // blood, a card for a curse-free prune, healing for a harder road ahead.
 // apply(run, helpers) returns a log line; helpers give draft/relic rolls.
 export const EVENTS = [
@@ -205,5 +205,55 @@ export const EVENTS = [
         return 'Grateful widows press coins on you. +10 HP, +25 gold.';
       } },
       { label:'🚶 Walk on', apply() { return 'You tiptoe between the stones.'; } },
+    ] },
+  { id:'glowshrine', icon:'✦', name:'Glow Shrine',
+    text:'A shrine of bottled firefly light. The keeper of the shrine is a very old moth.',
+    choices:[
+      { label:'✦ Drink the light — draft a Glow card, take 6 damage', apply(run, h) {
+        run.hp = Math.max(1, run.hp - 6);
+        return `Light in your veins: ${h.draftCard()}. -6 HP.`;
+      } },
+      { label:'🪙 Buy bottled glow — 45 gold for a tonic', apply(run, h) {
+        if (run.gold < 45) return 'The moth shakes its head. Not enough gold.';
+        run.gold -= 45; const t = h.gainTonic();
+        return t ? `You gain ${t}.` : 'Your tonic belt is full; the moth refunds you.';
+      } },
+      { label:'🚶 Walk on', apply() { return 'The moth bows you out.'; } },
+    ] },
+  { id:'novafield', icon:'💥', name:'Nova Field',
+    text:'Scorched earth in a perfect circle. Something bright happened here, recently.',
+    choices:[
+      { label:'🔍 Search the ash — gain a relic, pests +1 Strength next fight', apply(run, h) {
+        run.feastBuff = true; const r = h.gainRelic();
+        return r ? `In the ash: ${r}. The field remembers you.` : 'Only ash and echoes.';
+      } },
+      { label:'🌱 Plant seeds — heal 12 HP, gain 30 gold', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 12); run.gold += 30;
+        return 'Green shoots by morning. +12 HP, +30 gold.';
+      } },
+    ] },
+  { id:'retreat', icon:'🦝', name:"Musang's Cache",
+    text:'A civet has buried coffee cherries and, apparently, a small armoury.',
+    choices:[
+      { label:'🃏 Take a card — lose 30 gold', apply(run, h) {
+        if (run.gold < 30) return 'The civet wants payment up front.';
+        run.gold -= 30; return `Drafted ${h.draftCard()}. The civet approves.`;
+      } },
+      { label:'☕ Share the cherries — heal 16 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 16);
+        return 'Bitter, bright, restorative. +16 HP.';
+      } },
+    ] },
+  { id:'blightmoon', icon:'🌑', name:'Blight Moon Rising',
+    text:'A black moon climbs over the canopy. The pests grow bold and rich.',
+    choices:[
+      { label:'🌑 Hunt under it — +90 gold, take 10 damage', apply(run) {
+        run.gold += 90; run.hp = Math.max(1, run.hp - 10);
+        return 'Rich pickings, sharp teeth. +90 gold, -10 HP.';
+      } },
+      { label:'🏮 Light every lantern — heal 10, gain a tonic', apply(run, h) {
+        run.hp = Math.min(run.maxHp, run.hp + 10); const t = h.gainTonic();
+        return t ? `The grove glows back. +10 HP, ${t}.` : 'The grove glows back. +10 HP.';
+      } },
     ] },
 ];

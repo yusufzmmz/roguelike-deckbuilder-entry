@@ -16,7 +16,7 @@ export const tonicById = (id) => TONICS.find((t) => t.id === id);
 // The whole game's scale on one strip, counted from the data itself so
 // it can never drift from the truth. Shown on every screen.
 export function scaleStrip() {
-  const rooms = 27;
+  const rooms = 34;
   return `<footer class="scale-strip">🃏 <b>${CARDS.length} cards</b> · 👹 <b>${ENEMIES.length} pests</b>
     · 🏮 <b>${RELICS.length} relics</b> · 🧪 <b>${TONICS.length} tonics</b> · ❓ <b>${EVENTS.length} grove events</b>
     · 🗺 <b>${rooms} rooms</b> · 🏆 <b>${GOALS.length} goals</b> · 🌳 <b>${MODES.length} modes</b>
@@ -77,13 +77,14 @@ export function menuScreen(best, selectedKeeper = 'kancil') {
       <div><h1>Kancil's Lantern Orchard</h1>
       <p class="tagline">A roguelike deckbuilder: draft <b>${CARDS.length} cards</b> into combo, poison,
       pierce and execute builds, out-plan <b>${ENEMIES.length} pests</b> whose intents you can read,
-      cross a <b>branching map of 27 rooms</b> that ends at Old Blightback, collect
+      cross a <b>branching map of 34 rooms</b> that ends at Old Blightback, collect
       <b>${RELICS.length} relics</b> and <b>${TONICS.length} sap tonics</b>, brave
       <b>${EVENTS.length} grove events</b>, chase <b>${GOALS.length} goals</b> across <b>${MODES.length} modes</b> as one of <b>${KEEPERS.length} keepers</b>.</p>
       <div class="builds">
         <span>🪘 <b>COMBO</b> chains</span><span>☠ <b>POISON</b> stacks</span>
         <span>📌 <b>PIERCE</b> through Block</span><span>🍎 <b>EXECUTE</b> finishers</span>
         <span>✦ <b>POWER</b> engines</span><span>🛡 <b>GUARD</b> walls</span>
+        <span>🏮 <b>GLOW</b> → Lantern Nova</span><span>🃏 <b>RETAIN</b> patient hands</span>
       </div>
       <p class="how">🖱 Click a card, then an enemy. Keys 1–9 play cards, <b>E</b> ends the turn, <b>D</b> shows your deck.</p>
       ${best ? `<p class="best">Best run score: ${best}</p>` : ''}</div>
@@ -99,11 +100,12 @@ export function menuScreen(best, selectedKeeper = 'kancil') {
 
 export function mapScreen(run) {
   const reach = reachableRooms(run);
-  const W = 920, H = 366;
+  const W = 920, H = 420;
   const pos = (n) => {
     const row = run.map[n.floor];
-    const x = W / 2 + (n.col - (row.length - 1) / 2) * 172;
-    const y = H - 44 - n.floor * 47;
+    const spacing = row.length > 5 ? 148 : 172;
+    const x = W / 2 + (n.col - (row.length - 1) / 2) * spacing;
+    const y = H - 44 - n.floor * 44;
     return { x, y };
   };
   let edges = '';
@@ -123,7 +125,7 @@ export function mapScreen(run) {
   }
   const here = run.at ? ROOM_KINDS[nodeById(run.map, run.at).kind].name : 'Orchard Gate';
   return `<main class="screen map-screen">
-    <h2>🗺 The Orchard Road — 27 rooms, pick your next</h2>
+    <h2>🗺 The Orchard Road — 34 rooms, pick your next</h2>
     <p class="sub">You are at <b>${here}</b>. Glowing rooms are reachable; the crown is Old Blightback — the run ends there.</p>
     <svg class="map" viewBox="0 0 ${W} ${H}">${edges}${nodes}</svg>
     <div class="legend">${Object.values(ROOM_KINDS).map((k) =>
@@ -176,7 +178,8 @@ export function combatScreen(run, selected) {
     · 🛡 Block ${c.block} · ${fc.take > 0
       ? `♥ <b>you take ${fc.take}</b> — block or kill first`
       : '✅ <b>fully blocked</b> — attack freely'}
-    · 🪘 combo ${'●'.repeat(Math.min(6, c.cardsThisTurn))}${'○'.repeat(Math.max(0, 6 - c.cardsThisTurn))}</div>`;
+    · 🪘 combo ${'●'.repeat(Math.min(6, c.cardsThisTurn))}${'○'.repeat(Math.max(0, 6 - c.cardsThisTurn))}
+    · 🏮 <b>Glow ${c.glow || 0}/5</b> ${'✦'.repeat(Math.min(5, c.glow || 0))}${'·'.repeat(Math.max(0, 5 - (c.glow || 0)))} </div>`;
   const over = c.over === 'win'
     ? `<div class="banner win">🏆 VICTORY! <button data-action="claim">Claim reward →</button></div>`
     : c.over === 'lose'
@@ -193,7 +196,8 @@ export function combatScreen(run, selected) {
           <label>♥ ${run.hp}/${run.maxHp}</label></div>
         <div class="badges">${statusBadges([['🛡', c.block, 'Block'], ['💪', c.strength, 'Strength'],
           ['🌵', c.thorns, 'Thorns'], ['🌫', c.weak, 'Weak'], ['☠', c.poison, 'Poison']])}${powers}
-          ${c.cardsThisTurn ? `<span class="badge combo">🪘 ${c.cardsThisTurn} played · combo live</span>` : ''}</div>
+          ${c.cardsThisTurn ? `<span class="badge combo">🪘 ${c.cardsThisTurn} played · combo live</span>` : ''}
+          <span class="badge glow-badge">🏮 Glow ${c.glow || 0}/5</span></div>
       </div>
       <div class="enemies">${enemies}</div>
     </section>

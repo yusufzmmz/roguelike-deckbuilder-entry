@@ -1,4 +1,4 @@
-// The orchard's pests: 24 named foes. Each has a readable intent cycle —
+// The orchard's pests: 30 named foes. Each has a readable intent cycle —
 // the badge above its head always shows exactly what it will do next, so
 // the player plans around it (block the big hit, race the buff, and so on).
 // Intent kinds: atk (n damage), atk2 (n damage x2), block, buff (+Strength),
@@ -74,6 +74,24 @@ export const ENEMIES = [
   { id:'stag', name:'Stag Warden', tier:'elite', hp:84, hue:35, shape:'beetle',
     blurb:'Elite. Antlers like a gate; the gate is closed.',
     moves:[{k:'block',n:14},{k:'atk',n:14},{k:'buff',n:2},{k:'atk2',n:8}] },
+  { id:'glowmoth', name:'Glowmoth Herald', tier:'normal', hp:34, hue:55, shape:'bird',
+    blurb:'It worships your lantern. Then it bites the hand holding it.',
+    moves:[{k:'atk',n:7},{k:'buff',n:1},{k:'atk2',n:4},{k:'weaken',n:1}] },
+  { id:'emberant', name:'Ember Ant Legion', tier:'normal', hp:38, hue:18, shape:'swarm',
+    blurb:'Ten thousand tiny arsonists in formation.',
+    moves:[{k:'atk2',n:4},{k:'atk',n:9},{k:'buff',n:1},{k:'atk2',n:5}] },
+  { id:'moonmantis', name:'Moon Mantis', tier:'elite', hp:72, hue:210, shape:'beetle',
+    blurb:'Elite. It duels by moonlight and keeps score.',
+    moves:[{k:'atk2',n:7},{k:'block',n:10},{k:'atk',n:16},{k:'buff',n:2}] },
+  { id:'sapwyrm', name:'Sap Wyrm', tier:'elite', hp:80, hue:150, shape:'snake',
+    blurb:'Elite. It drinks the orchard dry, one tree a night.',
+    moves:[{k:'poison',n:5},{k:'atk',n:13},{k:'atk2',n:6},{k:'buff',n:2},{k:'atk',n:18}] },
+  { id:'duskowl2', name:'Dusk Herald', tier:'normal', hp:44, hue:250, shape:'bird',
+    blurb:'It announces the night, then charges admission.',
+    moves:[{k:'weaken',n:2},{k:'atk',n:10},{k:'atk2',n:5},{k:'block',n:9}] },
+  { id:'thornstag2', name:'Blight Stag', tier:'elite', hp:88, hue:330, shape:'boar',
+    blurb:'Elite. Blight grows from its antlers like black fruit.',
+    moves:[{k:'block',n:12},{k:'atk',n:15},{k:'poison',n:4},{k:'atk2',n:8}] },
   { id:'king', name:'Old Blightback', tier:'boss', hp:104, hue:0, shape:'king',
     blurb:'BOSS. The boar king who blighted the orchard. End the run here — or be ended.',
     moves:[{k:'atk',n:12},{k:'buff',n:2},{k:'atk2',n:7},{k:'poison',n:4},{k:'atk',n:17},{k:'block',n:16}] },
@@ -100,13 +118,13 @@ export function encounterFor(kind, floor, rng) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   if (kind === 'boss') return rng() < 0.65 ? ['king'] : ['king', 'aphid'];
   if (kind === 'elite') return rng() < 0.25
-    ? [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag']), pick(['aphid', 'myna', 'locust', 'crow'])]
-    : [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag'])];
-  if (floor <= 1) return [pick(['aphid', 'bat', 'toad', 'myna', 'crow', 'dartfrog'])];
+    ? [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag', 'moonmantis', 'sapwyrm', 'thornstag2']), pick(['aphid', 'myna', 'locust', 'crow', 'glowmoth'])]
+    : [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag', 'moonmantis', 'sapwyrm', 'thornstag2'])];
+  if (floor <= 1) return [pick(['aphid', 'bat', 'toad', 'myna', 'crow', 'dartfrog', 'glowmoth'])];
   if (floor <= 3) return rng() < 0.5
-    ? [pick(['aphid', 'spider', 'locust', 'mantis']), pick(['bat', 'toad', 'myna', 'foxfire'])]
-    : [pick(['beetle', 'fungus', 'spider', 'snail', 'civet', 'sporecap', 'pondeel'])];
+    ? [pick(['aphid', 'spider', 'locust', 'mantis', 'emberant']), pick(['bat', 'toad', 'myna', 'foxfire', 'glowmoth'])]
+    : [pick(['beetle', 'fungus', 'spider', 'snail', 'civet', 'sporecap', 'pondeel', 'duskowl2'])];
   return rng() < 0.65
-    ? [pick(['beetle', 'fungus', 'snail', 'civet', 'foxfire', 'mantis']), pick(['spider', 'bat', 'aphid', 'locust', 'dartfrog', 'crow'])]
-    : [pick(['fungus', 'beetle', 'civet', 'sporecap', 'pondeel'])];
+    ? [pick(['beetle', 'fungus', 'snail', 'civet', 'foxfire', 'mantis', 'duskowl2']), pick(['spider', 'bat', 'aphid', 'locust', 'dartfrog', 'crow', 'emberant'])]
+    : [pick(['fungus', 'beetle', 'civet', 'sporecap', 'pondeel', 'duskowl2'])];
 }

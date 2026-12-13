@@ -1,4 +1,6 @@
-// Combat engine: energy, hand, block, poison, intents. Pure state
+// Combat engine: energy, hand, block, poison, intents, and the v4
+// Lantern Glow engine — Glow cards charge the lantern; every 5 Glow
+// fires a Lantern Nova (damage to ALL); Retain cards stay in hand. Pure state
 // transitions — render.js draws whatever this leaves behind, and every
 // hit pushes a floater so damage numbers land on screen.
 import { resolveCard } from './cards.js';
@@ -22,7 +24,7 @@ export function startCombat(run, kind, floor) {
     const hp = Math.round(def.hp * hpScale(run, floor));
     return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: (has(run, 'emberlantern') ? 3 : 0) + (run.keeper === 'bajing' ? 2 : 0),
       weak: has(run, 'fan') ? 1 : 0, vuln: has(run, 'mirror') ? 1 : 0,
-      strength: (run.mode === 'storm' ? 1 : 0) + (run.feastBuff ? 1 : 0),
+      strength: (run.mode === 'storm' || run.mode === 'blightmoon' ? 1 : 0) + (run.feastBuff ? 1 : 0),
       moveIdx: Math.floor(run.rng() * def.moves.length) };
   });
   run.combat = {
@@ -31,13 +33,16 @@ export function startCombat(run, kind, floor) {
     hand: [], discard: [], exhausted: [],
     energy: 3 + (has(run, 'boot') ? 1 : 0), maxEnergy: 3,
     block: (has(run, 'bell') ? 4 : 0) + (run.keeper === 'kancil' ? 4 : 0),
-    strength: has(run, 'kite') ? 1 : 0,
+    strength: (has(run, 'kite') ? 1 : 0) + (has(run, 'embercrown') ? 1 : 0),
+    glow: (has(run, 'glowjar') ? 2 : 0) + (has(run, 'retainsatchel') ? 1 : 0)
+      + (has(run, 'embercrown') ? 1 : 0) + (run.keeper === 'musang' ? 2 : 0),
+    glowThisTurn: 0,
     thorns: (has(run, 'anchor') ? 3 : 0) + (has(run, 'thornboots') ? 2 : 0)
       + (run.keeper === 'kukang' ? 3 : 0), weak: 0, poison: 0, powers: [],
     cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false, dmgThisTurn: 0,
     floaters: [], over: null,
   };
-  drawCards(run, 5 + (has(run, 'lens') ? 1 : 0));
+  drawCards(run, 5 + (has(run, 'lens') ? 1 : 0) + (has(run, 'retainsatchel') ? 1 : 0));
   run.feastBuff = false;
   run.screen = 'combat';
   note(run, `${enemies.map((e) => e.name).join(' + ')} blocks the path!`);
@@ -88,6 +93,27 @@ function damagePlayer(run, amount) {
 }
 
 // Can this hand card be played right now? (Energy, drum relic discount.)
+// Gain Glow; every full 5 fires a Lantern Nova at ALL enemies.
+export function gainGlow(run, n) {
+  const c = run.combat;
+  if (!c || n <= 0) return;
+  c.glow += n; c.glowThisTurn = (c.glowThisTurn || 0) + n;
+  if (c.glowThisTurn >= 10) completeGoal(run, 'glow10', c.floaters);
+  floater(c, `✦ GLOW ${c.glow}/5`, 'glow', 22, 58);
+  while (c.glow >= 5 && !c.over) {
+    c.glow -= 5;
+    let nova = 12 + (has(run, 'novaprism') ? 6 : 0);
+    for (const p of c.powers) if (p.id === 'novacore') nova += p.up ? 14 : 8;
+    floater(c, `🏮 LANTERN NOVA ${nova}!`, 'nova', 50, 12);
+    c.enemies.filter((e) => e.hp > 0).forEach((e) => damageEnemy(run, e, nova, 'NOVA!'));
+    run.novas = (run.novas || 0) + 1;
+    completeGoal(run, 'nova1', c.floaters);
+    if (run.novas >= 3) completeGoal(run, 'nova3', c.floaters);
+    if (has(run, 'dawnbell')) run.hp = Math.min(run.maxHp, run.hp + 3);
+    checkCombatEnd(run);
+  }
+}
+
 export function cardCost(run, entry) {
   const card = resolveCard(entry);
   const c = run.combat;
@@ -154,6 +180,9 @@ export function playCard(run, handIdx, targetIdx) {
     if (target.poison >= 15) completeGoal(run, 'poison', c.floaters);
   }
   if (combo && card.comboEnergy) c.energy += card.comboEnergy;
+  const glowGain = (card.glow || 0) + (combo && card.comboGlow ? card.comboGlow : 0);
+  if (glowGain) gainGlow(run, glowGain);
+  if (card.type === 'skill' && c.powers.some((p) => p.id === 'mothcourt')) gainGlow(run, 1);
   if (card.poisonAll) alive.forEach((e) => { e.poison += card.poisonAll + (has(run, 'venomvial') ? 2 : 0); });
   if (card.vulnAll) alive.forEach((e) => { e.vuln += card.vulnAll; });
   if (card.weak && target) target.weak += card.weak;
@@ -193,6 +222,7 @@ export function useTonic(run, idx, tonic) {
   if (tonic.vulnAll) c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.vuln += tonic.vulnAll; });
   if (tonic.dmgAll) c.enemies.filter((e) => e.hp > 0)
     .forEach((e) => damageEnemy(run, e, Math.round(tonic.dmgAll * mult)));
+  if (tonic.glow) gainGlow(run, tonic.glow);
   floater(c, `${tonic.icon} ${tonic.name}!`, 'callout', 50, 52);
   run.tonics.splice(idx, 1);
   run.tonicsUsed = (run.tonicsUsed || 0) + 1;
@@ -202,13 +232,21 @@ export function useTonic(run, idx, tonic) {
 
 function checkCombatEnd(run) {
   const c = run.combat;
-  if (c.enemies.every((e) => e.hp <= 0)) c.over = 'win';
+  if (c.enemies.every((e) => e.hp <= 0)) {
+    c.over = 'win';
+    if (c.hand.some((e) => resolveCard(e).retain)) completeGoal(run, 'retain', c.floaters);
+    if (run.keeper === 'musang') completeGoal(run, 'keeper4', c.floaters);
+  }
 }
 
 export function endTurn(run) {
   const c = run.combat;
   if (c.over) return;
-  c.discard.push(...c.hand.splice(0));
+  // Retain cards stay in hand; the rest discard.
+  const kept = c.hand.filter((e) => resolveCard(e).retain);
+  c.discard.push(...c.hand.filter((e) => !resolveCard(e).retain));
+  c.hand = kept;
+  if (kept.length) floater(c, `🃏 RETAIN ${kept.length}`, 'callout', 50, 66);
   for (const p of c.powers) {
     if (p.id === 'thornfield') c.enemies.filter((e) => e.hp > 0)
       .forEach((e) => damageEnemy(run, e, p.up ? 5 : 3, 'THORN FIELD!'));
@@ -251,6 +289,8 @@ export function endTurn(run) {
   c.turn++;
   c.cardsThisTurn = 0;
   c.dmgThisTurn = 0;
+  c.glowThisTurn = 0;
+  if (has(run, 'wickkeeper')) gainGlow(run, 1);
   c.energy = c.maxEnergy;
   for (const p of c.powers) {
     if (p.id === 'swarm') c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.poison += p.up ? 3 : 2; });
@@ -270,6 +310,10 @@ export function endTurn(run) {
     if (p.id === 'stoneheart') c.block += p.up ? 9 : 6;
     if (p.id === 'goldleaf') run.gold += p.up ? 22 : 14;
     if (p.id === 'secondskin') { run.hp = Math.min(run.maxHp, run.hp + (p.up ? 5 : 3)); c.block += p.up ? 5 : 3; }
+    if (p.id === 'everglow') gainGlow(run, p.up ? 2 : 1);
+    if (p.id === 'glowroots') { c.block += p.up ? 6 : 3; gainGlow(run, 1); }
+    if (p.id === 'mothcourt' && p.up) drawCards(run, 1);
+    if (p.id === 'brightthorns') { c.thorns += p.up ? 3 : 2; gainGlow(run, 1); }
   }
   if (has(run, 'tortoise')) c.block += 2;
   if (has(run, 'canteen')) run.hp = Math.min(run.maxHp, run.hp + 2);

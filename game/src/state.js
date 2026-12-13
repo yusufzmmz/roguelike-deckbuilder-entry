@@ -1,4 +1,4 @@
-// Run state, seeded randomness, the 5 modes and the 26 run goals.
+// Run state, seeded randomness, the 6 modes, 32 run goals, 4 keepers.
 
 import { buildMap } from './map.js';
 
@@ -15,7 +15,7 @@ export function mulberry32(seed) {
 
 export const MODES = [
   { id:'run', name:'Orchard Run', icon:'🌳',
-    text:'The classic climb: 27 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
+    text:'The classic climb: 34 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
   { id:'daily', name:'Daily Seed', icon:'📅',
     text:'Same seed for everyone today. Tougher pests (+15% HP), score chases the date.' },
   { id:'endless', name:'Endless Grove', icon:'♾',
@@ -24,6 +24,8 @@ export const MODES = [
     text:'Pests hit harder (+1 Strength, +25% HP) but every reward pays half again as much gold and score.' },
   { id:'pilgrim', name:'Lantern Pilgrim', icon:'🕯',
     text:'Start frail (60 HP) with a relic, two tonics and 120 gold. A head start with thin skin.' },
+  { id:'blightmoon', name:'Blight Moon', icon:'🌑',
+    text:'The hard road: pests +35% HP and +1 Strength, but rewards pay double gold and score.' },
 ];
 
 export const GOALS = [
@@ -53,9 +55,15 @@ export const GOALS = [
   { id:'elite2', name:'Gatekeeper Bane', text:'Defeat 2 elite pests in one run.' },
   { id:'upgrade6', name:'Master Smith', text:'Upgrade 6 cards in one run.' },
   { id:'thorns', name:'Do Not Touch', text:'Hold 8 Thorns at once.' },
+  { id:'nova1', name:'First Nova', text:'Fire a Lantern Nova (5 Glow).' },
+  { id:'nova3', name:'Nova Season', text:'Fire 3 Lantern Novas in one run.' },
+  { id:'glow10', name:'Fully Lit', text:'Gain 10 Glow in a single turn.' },
+  { id:'retain', name:'Patient Hunter', text:'Win a battle holding a Retain card.' },
+  { id:'blightwin', name:'Moonbreaker', text:'Win a Blight Moon run.' },
+  { id:'keeper4', name:'Four Keepers', text:'Win a battle as Musang the Glow-Keeper.' },
 ];
 
-// Three playable keepers, each with its own starter deck and passive —
+// Four playable keepers, each with its own starter deck and passive —
 // the run's build starts before the first room.
 export const KEEPERS = [
   { id:'kancil', name:'Kancil', species:'Mouse-Deer Lantern Keeper', icon:'🦌', hp:80,
@@ -67,6 +75,9 @@ export const KEEPERS = [
   { id:'kukang', name:'Kukang', species:'Slow Loris Bark-Skin', icon:'🦥', hp:92,
     passive:'Bark Skin — start each fight with 3 Thorns.',
     deck:['guard','guard','wall','thornmantle','armor','charge','jab','jab','glow','pouch'] },
+  { id:'musang', name:'Musang', species:'Civet Glow-Keeper', icon:'🦝', hp:76,
+    passive:'Glow-Keeper — start each fight with 2 Glow; Nova comes early.',
+    deck:['glowstrike','glowstrike','kindle','wispbite','lanternoil','guard','guard','jab','pouch','sparks'] },
 ];
 export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
 
@@ -81,7 +92,7 @@ export function newRun(mode, seed, keeperId = 'kancil') {
     map: buildMap(rng), at: null, room: null,
     screen: 'map', combat: null, reward: null, shop: null, event: null,
     goalsDone: new Set(), upgrades: 0, battlesWon: 0, cardsPlayed: 0, tonicsUsed: 0,
-    score: 0, log: ['Kancil lights the lantern. The orchard road forks ahead.'],
+    score: 0, novas: 0, log: [`${keeper.name} lights the lantern. The orchard road forks ahead.`],
     over: null,
   };
 }
@@ -104,5 +115,6 @@ export function hpScale(run, floor) {
   let scale = 1 + floor * 0.05 + (run.loop - 1) * 0.35;
   if (run.mode === 'daily') scale *= 1.15;
   if (run.mode === 'storm') scale *= 1.25;
+  if (run.mode === 'blightmoon') scale *= 1.35;
   return scale;
 }
