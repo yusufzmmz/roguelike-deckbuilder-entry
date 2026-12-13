@@ -1,4 +1,4 @@
-// The branching orchard map: 6 floors of rooms, paths drawn between
+// The branching orchard map: 7 floors of rooms, paths drawn between
 // them, and a boss room at the top that ends the run. Room kinds are
 // named and iconned so the road ahead reads at a glance.
 
@@ -16,20 +16,21 @@ export const ROOM_KINDS = {
 // single boss room. Every room links to 1-2 rooms on the next floor.
 export function buildMap(rng) {
   const floors = [];
-  const width = [3, 3, 3, 3, 2]; // 14 rooms + the boss den = 15
-  const bag = ['battle','battle','battle','event','shop','rest','treasure','elite','battle','event'];
+  const width = [3, 4, 4, 4, 3, 2]; // 20 rooms + the boss den = 21
+  const bag = ['battle','battle','battle','event','shop','rest','treasure','elite','battle','event','elite','battle'];
   for (let f = 0; f < width.length; f++) {
     const row = [];
     for (let i = 0; i < width[f]; i++) {
       let kind;
       if (f === 0) kind = 'battle';
-      else if (f === 4 && i === 0) kind = 'rest'; // a breath before the boss
+      else if (f === 5 && i === 0) kind = 'rest'; // a breath before the boss
+      else if (f === 3 && i === 3) kind = 'elite'; // the mid-grove gatekeeper
       else kind = bag[Math.floor(rng() * bag.length)];
       row.push({ id:`f${f}n${i}`, floor:f, col:i, kind, next:[], done:false });
     }
     floors.push(row);
   }
-  floors.push([{ id:'boss', floor:5, col:1, kind:'boss', next:[], done:false }]);
+  floors.push([{ id:'boss', floor:6, col:1, kind:'boss', next:[], done:false }]);
   for (let f = 0; f < floors.length - 1; f++) {
     const cur = floors[f], nxt = floors[f + 1];
     for (const node of cur) {

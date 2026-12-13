@@ -6,7 +6,7 @@ import { ENEMIES, intentLabel } from './enemies.js';
 import { ROOM_KINDS, reachableRooms, nodeById } from './map.js';
 import { MODES, GOALS } from './state.js';
 import { cardCost } from './combat.js';
-import { kancilSvg, enemySvg, cardHtml } from './art.js';
+import { kancilSvg, enemySvg, cardHtml, orchardScene } from './art.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export const relicById = (id) => RELICS.find((r) => r.id === id);
@@ -25,7 +25,7 @@ export function topBar(run) {
     <button class="stat btn" data-action="deck">🃏 Deck ${run.deck.length}</button>
     <span class="stat">${MODES.find((m) => m.id === run.mode).name}${run.loop > 1 ? ` · Loop ${run.loop}` : ''}</span>
     <span class="relics">${relics}</span>
-    <span class="stat goals-stat">🏆 ${run.goalsDone.size}/12 goals</span>
+    <span class="stat goals-stat">🏆 ${run.goalsDone.size}/${GOALS.length} goals</span>
   </header>`;
 }
 
@@ -37,25 +37,26 @@ export function menuScreen(best) {
   return `<main class="screen menu">
     <div class="menu-hero">${kancilSvg(190)}
       <div><h1>Kancil's Lantern Orchard</h1>
-      <p class="tagline">A roguelike deckbuilder: draft <b>42 cards</b>, out-plan <b>9 pests</b> whose
-      intents you can read, cross a <b>branching map of 15 rooms</b> that ends at Old Blightback,
-      chase <b>12 goals</b> across <b>3 modes</b>.</p>
+      <p class="tagline">A roguelike deckbuilder: draft <b>66 cards</b> (combo, pierce and execute
+      builds), out-plan <b>15 pests</b> whose intents you can read, cross a <b>branching map of
+      21 rooms</b> that ends at Old Blightback, collect <b>18 relics</b> and <b>8 sap tonics</b>,
+      brave <b>10 grove events</b>, chase <b>18 goals</b> across <b>5 modes</b>.</p>
       <p class="how">🖱 Click a card, then click an enemy. Keys 1–9 play cards, <b>E</b> ends the turn,
       <b>D</b> shows your deck. Energy refills each turn; block falls at turn start; poison ticks down.</p>
       ${best ? `<p class="best">Best run score: ${best}</p>` : ''}</div>
     </div>
     <div class="modes">${modes}</div>
-    <section class="goals-panel"><h2>🏆 12 Run Goals</h2><ul>${goals}</ul></section>
+    <section class="goals-panel"><h2>🏆 ${GOALS.length} Run Goals</h2><ul>${goals}</ul></section>
   </main>`;
 }
 
 export function mapScreen(run) {
   const reach = reachableRooms(run);
-  const W = 880, H = 500;
+  const W = 920, H = 448;
   const pos = (n) => {
     const row = run.map[n.floor];
-    const x = W / 2 + (n.col - (row.length - 1) / 2) * 210;
-    const y = H - 58 - n.floor * 80;
+    const x = W / 2 + (n.col - (row.length - 1) / 2) * 195;
+    const y = H - 40 - n.floor * 54;
     return { x, y };
   };
   let edges = '';
@@ -70,8 +71,8 @@ export function mapScreen(run) {
     const kind = ROOM_KINDS[n.kind];
     const state = n.done ? 'done' : reach.includes(n.id) ? 'open' : run.at === n.id ? 'here' : 'locked';
     nodes += `<g class="node ${state} kind-${n.kind}" ${state === 'open' ? `data-action="room" data-idx="${n.id}"` : ''} transform="translate(${x},${y})">
-      <circle r="30"/><text class="node-icon" y="2">${n.done ? '✓' : kind.icon}</text>
-      <text class="node-label" y="52">${kind.name}</text></g>`;
+      <circle r="27"/><text class="node-icon" y="2">${n.done ? '✓' : kind.icon}</text>
+      <text class="node-label" y="45">${kind.name}</text></g>`;
   }
   const here = run.at ? ROOM_KINDS[nodeById(run.map, run.at).kind].name : 'Orchard Gate';
   return `<main class="screen map-screen">
@@ -125,6 +126,7 @@ export function combatScreen(run, selected) {
     : c.over === 'lose'
       ? `<div class="banner lose">💀 KANCIL FALLS <button data-action="gameover">See the run's end →</button></div>` : '';
   return `<main class="screen combat">
+    ${orchardScene()}
     ${floaters}${over}
     <section class="arena">
       <div class="hero">
@@ -134,7 +136,8 @@ export function combatScreen(run, selected) {
         <div class="hpbar hero-hp"><span style="width:${Math.round((run.hp / run.maxHp) * 100)}%"></span>
           <label>♥ ${run.hp}/${run.maxHp}</label></div>
         <div class="badges">${statusBadges([['🛡', c.block, 'Block'], ['💪', c.strength, 'Strength'],
-          ['🌵', c.thorns, 'Thorns'], ['🌫', c.weak, 'Weak'], ['☠', c.poison, 'Poison']])}${powers}</div>
+          ['🌵', c.thorns, 'Thorns'], ['🌫', c.weak, 'Weak'], ['☠', c.poison, 'Poison']])}${powers}
+          ${c.cardsThisTurn ? `<span class="badge combo">🪘 ${c.cardsThisTurn} played · combo live</span>` : ''}</div>
       </div>
       <div class="enemies">${enemies}</div>
     </section>
@@ -248,7 +251,7 @@ export function overScreen(run) {
       <span>Battles won<b>${run.battlesWon}</b></span>
       <span>Cards played<b>${run.cardsPlayed}</b></span>
       <span>Deck size<b>${run.deck.length}</b></span>
-      <span>Goals<b>${run.goalsDone.size}/12</b></span>
+      <span>Goals<b>${run.goalsDone.size}/${GOALS.length}</b></span>
     </div>
     <p class="sub">${GOALS.map((g) => `${run.goalsDone.has(g.id) ? '🏆' : '·'} ${g.name}`).join(' &nbsp; ')}</p>
     <button class="big-btn" data-action="again">🌱 Plant a new run</button>

@@ -1,4 +1,4 @@
-// Six named Strange Grove events. Each choice is a real trade: gold for
+// Ten named Strange Grove events. Each choice is a real trade: gold for
 // blood, a card for a curse-free prune, healing for a harder road ahead.
 // apply(run, helpers) returns a log line; helpers give draft/relic rolls.
 export const EVENTS = [
@@ -78,5 +78,58 @@ export const EVENTS = [
         run.owlBuff = true; return 'Wisdom banked: +1 Energy next fight.';
       } },
       { label:'🚶 Walk on', apply() { return 'The owl returns to its book.'; } },
+    ] },
+  { id:'gamble', icon:'🎲', name:'Firefly Dice',
+    text:'Two fireflies roll glowing dice on a stump. Double or nothing, they chirp.',
+    choices:[
+      { label:'🎲 Bet 50 gold — win 130 or lose the stake', apply(run) {
+        if (run.gold < 50) return 'No stake, no game. The fireflies shrug.';
+        if (run.rng() < 0.5) { run.gold += 80; return 'Snake eyes glow gold! +80 gold net.'; }
+        run.gold -= 50; return 'The dice dim. -50 gold.';
+      } },
+      { label:'🚶 Walk on', apply() { return 'The dice keep rolling without you.'; } },
+    ] },
+  { id:'forge', icon:'🔨', name:'Root Forge',
+    text:'A forge grown from living roots. It sharpens cards and bites fingers.',
+    choices:[
+      { label:'🔥 Upgrade two random cards — take 7 damage', apply(run) {
+        run.hp = Math.max(1, run.hp - 7);
+        let done = 0;
+        for (const c of run.deck) { if (!c.up && done < 2) { c.up = true; done++; } }
+        run.upgrades += done;
+        return done ? `Sparks fly. ${done} card(s) upgraded, -7 HP.` : 'Nothing left to sharpen.';
+      } },
+      { label:'🪙 Pay 60 gold — upgrade one card, no burns', apply(run) {
+        if (run.gold < 60) return 'The forge wants coin you do not have.';
+        const plain = run.deck.filter((c) => !c.up);
+        if (!plain.length) return 'Every card already shines.';
+        run.gold -= 60; plain[0].up = true; run.upgrades++;
+        return 'A clean edge, honestly bought.';
+      } },
+      { label:'🚶 Walk on', apply() { return 'The roots cool behind you.'; } },
+    ] },
+  { id:'feast', icon:'🍈', name:'Fallen Durian Feast',
+    text:'A durian the size of a barrel split open on the path. Rich, ripe, risky.',
+    choices:[
+      { label:'🍽 Eat deep — heal 18, next fight pests +1 Strength', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 18); run.feastBuff = true;
+        return 'Glorious. The smell will announce you. +18 HP.';
+      } },
+      { label:'🧺 Pack it — gain a tonic and 25 gold', apply(run, h) {
+        run.gold += 25; const t = h.gainTonic();
+        return t ? `Packed away: ${t} and 25 gold.` : 'Packed away: 25 gold. Belt full.';
+      } },
+    ] },
+  { id:'statue', icon:'🗿', name:'Kancil Statue',
+    text:'A stone mouse-deer, older than the orchard, holds an empty lantern.',
+    choices:[
+      { label:'🏮 Light it — gain a relic, lose 8 max HP', apply(run, h) {
+        run.maxHp -= 8; run.hp = Math.min(run.hp, run.maxHp);
+        const r = h.gainRelic();
+        return r ? `The statue glows. You gain ${r}.` : 'The statue glows, but gives nothing new.';
+      } },
+      { label:'🙏 Bow — heal 10 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 10); return 'Stone ears, warm heart. +10 HP.';
+      } },
     ] },
 ];

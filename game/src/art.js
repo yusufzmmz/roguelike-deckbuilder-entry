@@ -71,6 +71,39 @@ const SHAPES = {
     <circle cx="106" cy="27" r="3.5" fill="#10222e"/>
     <path d="M44 96 Q76 76 104 98 Q72 122 44 96 Z" fill="hsl(${h},60%,42%)"/>
     <path d="M70 134 L68 154 M88 134 L90 154" stroke="#f2b13c" stroke-width="5" stroke-linecap="round"/>`,
+  bird: (h) => `<ellipse cx="78" cy="100" rx="42" ry="36" fill="hsl(${h},60%,44%)"/>
+    <path d="M44 92 Q78 64 112 94 Q78 126 44 92 Z" fill="hsl(${h},65%,34%)"/>
+    <circle cx="104" cy="56" r="24" fill="hsl(${h},60%,50%)"/>
+    <path d="M122 48 Q154 52 150 72 Q132 74 120 66 Z" fill="#f2b13c"/>
+    <circle cx="108" cy="52" r="5" fill="#160f02"/><circle cx="110" cy="50" r="1.8" fill="#fff"/>
+    <path d="M88 34 Q96 14 112 22 Q100 30 98 40 Z" fill="hsl(${h},70%,58%)"/>
+    <path d="M40 116 L14 142 L48 134 Z" fill="hsl(${h},60%,30%)"/>
+    <path d="M70 134 L68 154 M90 134 L92 154" stroke="#f2b13c" stroke-width="5" stroke-linecap="round"/>`,
+  snail: (h) => `<path d="M30 132 Q34 104 74 100 L118 100 Q140 104 138 132 Z" fill="hsl(${h},40%,62%)"/>
+    <circle cx="66" cy="76" r="44" fill="hsl(${h},55%,40%)"/>
+    <circle cx="66" cy="76" r="30" fill="none" stroke="hsl(${h},55%,28%)" stroke-width="7"/>
+    <circle cx="66" cy="76" r="16" fill="none" stroke="hsl(${h},60%,52%)" stroke-width="6"/>
+    <circle cx="66" cy="76" r="5" fill="hsl(${h},55%,24%)"/>
+    <path d="M118 102 Q126 76 118 58 M134 104 Q146 82 142 62" stroke="hsl(${h},40%,62%)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="118" cy="54" r="7" fill="hsl(${h},45%,70%)"/><circle cx="143" cy="58" r="7" fill="hsl(${h},45%,70%)"/>
+    <circle cx="118" cy="54" r="3" fill="#10222e"/><circle cx="143" cy="58" r="3" fill="#10222e"/>
+    <path d="M104 118 Q118 126 132 118" stroke="hsl(${h},40%,40%)" stroke-width="4" fill="none"/>`,
+  cat: (h) => `<ellipse cx="80" cy="108" rx="46" ry="34" fill="hsl(${h},35%,34%)"/>
+    <circle cx="80" cy="66" r="32" fill="hsl(${h},35%,40%)"/>
+    <path d="M54 48 L46 18 L74 38 Z M106 48 L114 18 L86 38 Z" fill="hsl(${h},35%,28%)"/>
+    <path d="M57 42 L52 28 L68 38 Z M103 42 L108 28 L92 38 Z" fill="#e8b07d"/>
+    <ellipse cx="80" cy="78" rx="15" ry="11" fill="hsl(${h},30%,58%)"/>
+    <circle cx="67" cy="62" r="5" fill="#ffd76a"/><circle cx="93" cy="62" r="5" fill="#ffd76a"/>
+    <circle cx="67" cy="62" r="2.2" fill="#160f02"/><circle cx="93" cy="62" r="2.2" fill="#160f02"/>
+    <path d="M122 118 Q152 108 146 76" stroke="hsl(${h},35%,30%)" stroke-width="11" fill="none" stroke-linecap="round"/>
+    ${[0,1,2].map((i)=>`<path d="M${52+i*26} 96 L${58+i*26} 122" stroke="hsl(${h},35%,22%)" stroke-width="6" stroke-linecap="round"/>`).join('')}`,
+  snake: (h) => `<ellipse cx="80" cy="126" rx="56" ry="20" fill="hsl(${h},50%,32%)"/>
+    <ellipse cx="80" cy="108" rx="44" ry="17" fill="hsl(${h},55%,38%)"/>
+    <path d="M80 108 Q66 74 84 52" stroke="hsl(${h},55%,40%)" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <ellipse cx="90" cy="44" rx="24" ry="17" fill="hsl(${h},55%,44%)"/>
+    <circle cx="98" cy="40" r="4.5" fill="#ffd76a"/><circle cx="98" cy="40" r="2" fill="#160f02"/>
+    <path d="M112 48 L136 44 M136 44 L146 36 M136 44 L148 50" stroke="#ff5a5a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    ${[0,1,2,3].map((i)=>`<path d="M${42+i*26} 118 Q${54+i*26} 106 ${66+i*26} 118" stroke="hsl(${h},60%,24%)" stroke-width="5" fill="none"/>`).join('')}`,
   king: (h) => `<ellipse cx="80" cy="100" rx="58" ry="44" fill="hsl(${h},30%,26%)"/>
     <circle cx="80" cy="68" r="38" fill="hsl(${h},32%,32%)"/>
     <path d="M48 42 L34 12 L64 32 Z M112 42 L126 12 L96 32 Z" fill="hsl(${h},30%,20%)"/>
@@ -86,6 +119,31 @@ export function enemySvg(enemy, size = 150) {
   const draw = SHAPES[enemy.shape] || SHAPES.aphid;
   return `<svg viewBox="0 0 160 160" width="${size}" height="${size}" aria-label="${enemy.name}">
     <ellipse cx="80" cy="146" rx="48" ry="9" fill="rgba(0,0,0,.35)"/>${draw(enemy.hue)}</svg>`;
+}
+
+// Layered night-orchard backdrop: moon, hills, fruit trees with hanging
+// lanterns and fireflies, drawn behind the arena and the menu hero.
+export function orchardScene() {
+  const tree = (x, s, hue) => `<g transform="translate(${x},318) scale(${s})">
+    <path d="M-7 0 Q-4 -70 0 -118 L7 -118 Q10 -70 8 0 Z" fill="#3a2410"/>
+    <circle cx="0" cy="-148" r="56" fill="hsl(${hue},42%,17%)"/>
+    <circle cx="-42" cy="-118" r="38" fill="hsl(${hue},45%,20%)"/>
+    <circle cx="42" cy="-120" r="40" fill="hsl(${hue},40%,15%)"/>
+    ${[-30, 6, 34, -8, 22].map((dx, i) => `<circle cx="${dx}" cy="${-168 + (i % 3) * 26}" r="6" fill="${i % 2 ? '#f2a13c' : '#e85a4a'}"/>`).join('')}
+    <line x1="-34" y1="-104" x2="-34" y2="-82" stroke="#241407" stroke-width="3"/>
+    <rect x="-43" y="-82" width="18" height="24" rx="4" fill="#3a2a12"/>
+    <rect x="-39" y="-78" width="10" height="16" rx="2" fill="#ffd76a"/>
+    <circle cx="-34" cy="-70" r="22" fill="rgba(255,205,80,.20)"/></g>`;
+  const flies = [[90,70],[210,120],[340,60],[520,96],[660,54],[800,110],[950,66],[1080,120],[430,150],[740,160],[150,190],[1010,180]]
+    .map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="${i%3+2}" fill="rgba(255,231,140,.85)"/>`).join('');
+  return `<svg class="backdrop" viewBox="0 0 1180 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="1030" cy="58" r="34" fill="#f7ead0"/><circle cx="1018" cy="50" r="30" fill="#123420" opacity=".55"/>
+    <path d="M0 268 Q220 208 460 252 Q720 296 940 244 Q1080 214 1180 240 L1180 340 L0 340 Z" fill="#0e2c19"/>
+    <path d="M0 306 Q300 262 620 298 Q940 330 1180 292 L1180 340 L0 340 Z" fill="#081b0f"/>
+    ${tree(70, 1.05, 130)}${tree(238, .78, 150)}${tree(952, .84, 125)}${tree(1112, 1.1, 140)}
+    ${flies}
+    <ellipse cx="590" cy="326" rx="520" ry="16" fill="rgba(255,205,80,.07)"/>
+  </svg>`;
 }
 
 const RARITY_CLASS = { starter:'rar-starter', common:'rar-common', uncommon:'rar-uncommon', rare:'rar-rare' };

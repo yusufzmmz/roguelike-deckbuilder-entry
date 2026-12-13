@@ -42,10 +42,11 @@ function gainRelic() {
   run.relics.push(relic.id);
   if (relic.id === 'seed') { run.maxHp += 10; run.hp += 10; }
   if (run.relics.length >= 3) completeGoal(run, 'relic3');
+  if (run.relics.length >= 5) completeGoal(run, 'relic5');
   return `${relic.icon} ${relic.name}`;
 }
 function gainTonic() {
-  if (run.tonics.length >= 2) return null;
+  if (run.tonics.length >= (run.relics.includes('flask') ? 3 : 2)) return null;
   const tonic = pick(TONICS);
   run.tonics.push(tonic.id);
   return `${tonic.icon} ${tonic.name}`;
@@ -57,6 +58,11 @@ function startMode(mode) {
     ? today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate()
     : Math.floor(Math.random() * 1e9);
   run = newRun(mode, seed);
+  if (mode === 'pilgrim') {
+    run.hp = 60; run.maxHp = 60; run.gold = 120;
+    gainRelic(); gainTonic();
+    note(run, 'The pilgrim starts frail, but the lantern is already lit.');
+  }
   selected = null;
   sfx.win();
   render();
@@ -113,9 +119,11 @@ function claimReward() {
   if (!c.tookDamage) completeGoal(run, 'flawless');
   let gold = c.kind === 'boss' ? 150 : c.kind === 'elite' ? 80 : 32 + Math.floor(run.rng() * 26);
   if (run.relics.includes('coin')) gold = Math.round(gold * 1.25);
+  if (run.relics.includes('compass') && c.kind !== 'battle') gold += 30;
+  if (run.mode === 'storm') gold = Math.round(gold * 1.5);
   run.gold += gold;
   if (run.gold >= 200) completeGoal(run, 'rich');
-  run.hp = Math.min(run.maxHp, run.hp + 2 + (run.relics.includes('gourd') ? 4 : 0)); // lantern warmth
+  run.hp = Math.min(run.maxHp, run.hp + 4 + (run.relics.includes('gourd') ? 4 : 0)); // lantern warmth
   run.score += gold + c.enemies.reduce((s, e) => s + e.maxHp, 0);
   const relic = (c.kind === 'elite' || c.kind === 'boss') ? gainRelic() : null;
   const tonic = run.rng() < 0.4 ? gainTonic() : null;
@@ -125,7 +133,8 @@ function claimReward() {
   if (c.kind === 'boss') {
     completeGoal(run, 'boss');
     if (run.mode === 'daily') completeGoal(run, 'dailywin');
-    run.score += 500 + run.hp * 5;
+    if (run.mode === 'storm') completeGoal(run, 'stormwin');
+    run.score += Math.round((500 + run.hp * 5) * (run.mode === 'storm' ? 1.5 : 1));
     if (run.mode === 'endless') {
       run.loop++;
       if (run.loop >= 2) completeGoal(run, 'deep');
@@ -145,6 +154,7 @@ function draftCard(idx) {
     run.deck.push(entry);
     note(run, `Drafted ${resolveCard(entry).name}. Deck: ${run.deck.length} cards.`);
     if (run.deck.length >= 20) completeGoal(run, 'deck20');
+    if (run.deck.length >= 25) completeGoal(run, 'deck25');
     sfx.card();
   } else note(run, 'Skipped the draft. A lean deck draws its best cards oftener.');
   const wasBoss = run.room && run.room.kind === 'boss';
@@ -171,6 +181,7 @@ const eventHelpers = {
     const entry = randomCardEntry(0.1);
     run.deck.push(entry);
     if (run.deck.length >= 20) completeGoal(run, 'deck20');
+    if (run.deck.length >= 25) completeGoal(run, 'deck25');
     return resolveCard(entry).name;
   },
 };
@@ -215,6 +226,7 @@ function handle(action, idx) {
         run.gold -= item.price; run.deck.push(item.entry);
         run.shop.cards.splice(Number(idx), 1);
         if (run.deck.length >= 20) completeGoal(run, 'deck20');
+        if (run.deck.length >= 25) completeGoal(run, 'deck25');
         note(run, `Bought ${resolveCard(item.entry).name}.`);
         sfx.coin();
       }
@@ -230,7 +242,7 @@ function handle(action, idx) {
       }
       render(); break;
     case 'buytonic':
-      if (run.gold >= 40 && run.tonics.length < 2) {
+      if (run.gold >= 40 && run.tonics.length < (run.relics.includes('flask') ? 3 : 2)) {
         run.gold -= 40; run.tonics.push(run.shop.tonic);
         run.shop.tonic = null; sfx.coin();
       }
@@ -295,44 +307,68 @@ function shotSetup(kind) {
   run = newRun('run', 20261212);
   run.deck.push({ id:'quake', up:false }, { id:'swarm', up:false },
     { id:'veil', up:true }, { id:'reaper', up:false }, { id:'bomb', up:false },
-    { id:'armor', up:false }, { id:'moon', up:false }, { id:'spear', up:true });
-  run.relics = ['bell', 'lens', 'quiver'];
-  run.gold = 186; run.hp = 54;
-  run.goalsDone = new Set(['first', 'elite', 'relic3', 'flawless']);
+    { id:'armor', up:false }, { id:'moon', up:false }, { id:'spear', up:true },
+    { id:'gale', up:false }, { id:'venomfang', up:false }, { id:'emberheart', up:false },
+    { id:'secondwind', up:true });
+  run.relics = ['bell', 'lens', 'quiver', 'prism', 'mirror'];
+  run.tonics = ['red', 'black'];
+  run.gold = 246; run.hp = 54;
+  run.goalsDone = new Set(['first', 'elite', 'relic3', 'flawless', 'combo6', 'poison', 'rich']);
   if (kind === 'menu') { run = null; return; }
   if (kind === 'map') {
-    run.map[0][1].done = true; run.map[1][1].done = true;
-    run.at = run.map[1][1].id; run.room = run.map[1][1];
+    run.map[0][1].done = true; run.map[1][1].done = true; run.map[2][2].done = true;
+    run.at = run.map[2][2].id; run.room = run.map[2][2];
     run.screen = 'map';
-    note(run, 'Elite defeated: relic won. The road forks — market, grove, or thorns?');
+    note(run, 'Elite defeated: Combo Prism won. The road forks — market, grove, or thorns?');
+    return;
+  }
+  if (kind === 'reward') {
+    run.room = run.map[3][3];
+    run.reward = { gold: 110, relic: 'prism', tonic: 'black',
+      cards: [{ id:'gale', up:false }, { id:'venomfang', up:false }, { id:'lanternfest', up:false }] };
+    run.screen = 'reward';
+    note(run, 'Hornbill Captain down! Draft a rare card for the boss road.');
     return;
   }
   const boss = kind === 'boss';
-  run.at = boss ? 'boss' : run.map[3][1].id;
+  run.at = boss ? 'boss' : run.map[3][3].id;
   run.room = nodeById(run.map, run.at);
-  startCombat(run, boss ? 'boss' : 'elite', boss ? 5 : 3);
+  startCombat(run, boss ? 'boss' : 'elite', boss ? 6 : 3);
   const c = run.combat;
-  if (!boss) { // force the two-pest elite tableau for the cover
-    c.enemies = c.enemies.slice(0, 1);
-    const spider = { ...c.enemies[0] };
-    Object.assign(spider, { id:'spider', name:'Weaver Spider', tier:'normal', shape:'spider', hue:320,
-      hp:19, maxHp:32, uid:1, poison:6, moveIdx:1,
-      moves:[{k:'atk',n:6},{k:'poison',n:4},{k:'atk2',n:4},{k:'block',n:7}] });
-    c.enemies.push(spider);
-    c.enemies[0].hp = 47; c.enemies[0].poison = 9; c.enemies[0].vuln = 2;
+  const foe = (id, name, tier, shape, hue, hp, maxHp, uid, poison, moveIdx, moves, extra = {}) =>
+    ({ id, name, tier, shape, hue, hp, maxHp, uid, poison, moveIdx, moves,
+       block: 0, weak: 0, vuln: 0, strength: 0, ...extra });
+  if (!boss) { // three-pest elite tableau for the cover
+    c.enemies = [
+      foe('hornbill', 'Hornbill Captain', 'elite', 'bird', 20, 38, 72, 0, 9, 2,
+        [{k:'atk2',n:6},{k:'buff',n:2},{k:'atk',n:15},{k:'block',n:10}], { vuln: 2 }),
+      foe('spider', 'Weaver Spider', 'normal', 'spider', 320, 19, 32, 1, 6, 1,
+        [{k:'atk',n:6},{k:'poison',n:4},{k:'atk2',n:4},{k:'block',n:7}]),
+      foe('locust', 'Locust Cloud', 'normal', 'swarm', 70, 24, 40, 2, 0, 0,
+        [{k:'atk2',n:4},{k:'buff',n:1},{k:'atk',n:8},{k:'atk2',n:5}]),
+    ];
+    c.hand = ['gale', 'secondwind', 'venomfang', 'veil', 'glow']
+      .map((id) => ({ id, up: id === 'veil' || id === 'secondwind' }));
+    c.cardsThisTurn = 2;
   } else {
-    c.enemies[0].hp = 96; c.enemies[0].poison = 12; c.enemies[0].moveIdx = 4;
+    c.enemies = [
+      foe('king', 'Old Blightback', 'boss', 'king', 0, 96, 130, 0, 12, 4,
+        [{k:'atk',n:12},{k:'buff',n:2},{k:'atk2',n:7},{k:'poison',n:4},{k:'atk',n:17},{k:'block',n:16}]),
+      foe('aphid', 'Aphid Swarm', 'normal', 'swarm', 95, 18, 30, 1, 4, 0,
+        [{k:'atk',n:5},{k:'atk2',n:3},{k:'buff',n:1},{k:'atk',n:7}]),
+    ];
+    c.hand = ['finisher', 'quake', 'emberheart', 'mistveil', 'sunlance']
+      .map((id) => ({ id, up: id === 'mistveil' }));
+    c.cardsThisTurn = 1;
   }
-  c.hand = ['quake', 'veil', 'reaper', 'scatter', 'glow']
-    .map((id) => ({ id, up: id === 'veil' }));
-  c.energy = 2; c.block = 14; c.strength = 2; c.turn = boss ? 6 : 4;
-  c.powers = [{ id:'swarm', up:false }];
+  c.energy = 3; c.block = 14; c.strength = 2; c.turn = boss ? 6 : 4;
+  c.powers = [{ id:'swarm', up:false }, { id:'emberheart', up:false }];
   c.discard = run.deck.slice(0, 7); c.exhausted = run.deck.slice(0, 2);
   c.floaters = [
-    { text:'-18', cls:'hit', x:73, y:17 },
-    { text: boss ? '☠ POISON 12' : '☠ POISON 9', cls:'poison', x:73, y:26 },
-    { text:'+14 BLOCK', cls:'block', x:17, y:29 },
-    { text: boss ? 'BOSS: 17 INCOMING!' : 'ELITE DOWN SOON!', cls:'callout', x:50, y:7 },
+    { text:'-18', cls:'hit', x:boss ? 62 : 54, y:15 },
+    { text: boss ? '☠ POISON 12' : '☠ POISON 9', cls:'poison', x:boss ? 62 : 54, y:24 },
+    { text:'+14 BLOCK', cls:'block', x:16, y:27 },
+    { text: boss ? 'BOSS: 17 INCOMING!' : 'ELITE DOWN SOON!', cls:'callout', x:50, y:6 },
   ];
   run.screen = 'combat';
 }

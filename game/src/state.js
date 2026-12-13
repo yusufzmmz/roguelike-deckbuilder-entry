@@ -1,4 +1,4 @@
-// Run state, seeded randomness, the 3 modes and the 12 run goals.
+// Run state, seeded randomness, the 5 modes and the 18 run goals.
 import { STARTER_DECK } from './cards.js';
 import { buildMap } from './map.js';
 
@@ -15,11 +15,15 @@ export function mulberry32(seed) {
 
 export const MODES = [
   { id:'run', name:'Orchard Run', icon:'🌳',
-    text:'The classic climb: 15 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
+    text:'The classic climb: 21 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
   { id:'daily', name:'Daily Seed', icon:'📅',
     text:'Same seed for everyone today. Tougher pests (+15% HP), score chases the date.' },
   { id:'endless', name:'Endless Grove', icon:'♾',
     text:'Beat the boss and the grove regrows harder, forever. How deep can the lantern go?' },
+  { id:'storm', name:'Storm Season', icon:'⛈',
+    text:'Pests hit harder (+1 Strength, +25% HP) but every reward pays half again as much gold and score.' },
+  { id:'pilgrim', name:'Lantern Pilgrim', icon:'🕯',
+    text:'Start frail (60 HP) with a relic, two tonics and 120 gold. A head start with thin skin.' },
 ];
 
 export const GOALS = [
@@ -35,6 +39,12 @@ export const GOALS = [
   { id:'upgrade', name:'Sharpened Tools', text:'Upgrade 3 cards in one run.' },
   { id:'deep', name:'Second Grove', text:'Reach loop 2 of Endless Grove.' },
   { id:'dailywin', name:'Daily Champion', text:'Win a Daily Seed run.' },
+  { id:'combo6', name:'Drum Circle', text:'Play 6 cards in a single turn.' },
+  { id:'relic5', name:'Relic Hoard', text:'Hold 5 relics at once.' },
+  { id:'tonic3', name:'Sap Sommelier', text:'Drink 3 sap tonics in one run.' },
+  { id:'deck25', name:'Whole Canopy', text:'Grow your deck to 25 cards.' },
+  { id:'stormwin', name:'Storm Breaker', text:'Win a Storm Season run.' },
+  { id:'execute', name:'Clean Finish', text:'Land an Execute bonus kill.' },
 ];
 
 export function newRun(mode, seed) {
@@ -46,7 +56,7 @@ export function newRun(mode, seed) {
     relics: [], tonics: ['red'],
     map: buildMap(rng), at: null, room: null,
     screen: 'map', combat: null, reward: null, shop: null, event: null,
-    goalsDone: new Set(), upgrades: 0, battlesWon: 0, cardsPlayed: 0,
+    goalsDone: new Set(), upgrades: 0, battlesWon: 0, cardsPlayed: 0, tonicsUsed: 0,
     score: 0, log: ['Kancil lights the lantern. The orchard road forks ahead.'],
     over: null,
   };
@@ -69,5 +79,6 @@ export function completeGoal(run, id, floaters) {
 export function hpScale(run, floor) {
   let scale = 1 + floor * 0.05 + (run.loop - 1) * 0.35;
   if (run.mode === 'daily') scale *= 1.15;
+  if (run.mode === 'storm') scale *= 1.25;
   return scale;
 }
