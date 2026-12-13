@@ -380,7 +380,6 @@ function shotSetup(kind) {
     { text:'-18', cls:'hit', x:boss ? 62 : 54, y:15 },
     { text: boss ? '☠ POISON 12' : '☠ POISON 9', cls:'poison', x:boss ? 62 : 54, y:24 },
     { text:'+14 BLOCK', cls:'block', x:22, y:17 },
-    { text:'🏮 GLOW 4/5 — NOVA NEXT!', cls:'nova', x:50, y:6 },
   ];
   run.screen = 'combat';
 }

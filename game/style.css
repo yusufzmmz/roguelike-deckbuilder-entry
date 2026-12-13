@@ -255,3 +255,13 @@ h2 { font-size: 34px; color: #ffd76a; margin-bottom: 8px; }
 .badge.glow-badge { background: rgba(255,183,71,.25); border-color: #ffd76a; color: #ffe9a8; }
 .keepers { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 900px) { .keepers { grid-template-columns: repeat(2, 1fr); } }
+/* v4.1: compact menu so all 6 modes read in one screen */
+.menu .modes { grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 14px; }
+.menu .mode-card { padding: 10px 14px; gap: 3px; }
+.menu .mode-icon { font-size: 24px; } .menu .mode-name { font-size: 21px; }
+.menu .mode-text { font-size: 14px; line-height: 1.35; }
+.menu-h { font-size: 26px; margin: 12px 0 8px; }
+.keeper-card { padding: 8px 13px; } .keeper-icon { font-size: 24px; }
+
+.menu-hero svg { width: 92px; height: auto; }
+.menu-hero h1 { font-size: 40px; }
