@@ -1,4 +1,4 @@
-// Run state, seeded randomness, the 5 modes and the 18 run goals.
+// Run state, seeded randomness, the 5 modes and the 26 run goals.
 import { STARTER_DECK } from './cards.js';
 import { buildMap } from './map.js';
 
@@ -15,7 +15,7 @@ export function mulberry32(seed) {
 
 export const MODES = [
   { id:'run', name:'Orchard Run', icon:'🌳',
-    text:'The classic climb: 21 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
+    text:'The classic climb: 27 rooms, one boss, permadeath. Draft a deck that ends Old Blightback.' },
   { id:'daily', name:'Daily Seed', icon:'📅',
     text:'Same seed for everyone today. Tougher pests (+15% HP), score chases the date.' },
   { id:'endless', name:'Endless Grove', icon:'♾',
@@ -45,6 +45,14 @@ export const GOALS = [
   { id:'deck25', name:'Whole Canopy', text:'Grow your deck to 25 cards.' },
   { id:'stormwin', name:'Storm Breaker', text:'Win a Storm Season run.' },
   { id:'execute', name:'Clean Finish', text:'Land an Execute bonus kill.' },
+  { id:'bigturn', name:'Lantern Nova', text:'Deal 30 damage in a single turn.' },
+  { id:'power3', name:'Three Lanterns Lit', text:'Hold 3 Powers in play at once.' },
+  { id:'pierce', name:'Through the Bark', text:'Kill an enemy through its Block with Pierce.' },
+  { id:'lean', name:'Lean and Mean', text:'Win a battle with a deck of 12 cards or fewer.' },
+  { id:'gold500', name:'Orchard Tycoon', text:'Hold 350 gold at once.' },
+  { id:'elite2', name:'Gatekeeper Bane', text:'Defeat 2 elite pests in one run.' },
+  { id:'upgrade6', name:'Master Smith', text:'Upgrade 6 cards in one run.' },
+  { id:'thorns', name:'Do Not Touch', text:'Hold 8 Thorns at once.' },
 ];
 
 export function newRun(mode, seed) {

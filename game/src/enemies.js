@@ -1,4 +1,4 @@
-// The orchard's pests: 15 named foes. Each has a readable intent cycle —
+// The orchard's pests: 24 named foes. Each has a readable intent cycle —
 // the badge above its head always shows exactly what it will do next, so
 // the player plans around it (block the big hit, race the buff, and so on).
 // Intent kinds: atk (n damage), atk2 (n damage x2), block, buff (+Strength),
@@ -47,6 +47,33 @@ export const ENEMIES = [
   { id:'hornbill', name:'Hornbill Captain', tier:'elite', hp:66, hue:20, shape:'bird',
     blurb:'Elite. Commands the canopy watch with a beak like a siege ram.',
     moves:[{k:'atk2',n:6},{k:'buff',n:2},{k:'atk',n:15},{k:'block',n:10}] },
+  { id:'mantis', name:'Mantis Duelist', tier:'normal', hp:36, hue:120, shape:'beetle',
+    blurb:'Bows before it cuts you. Manners first, always.',
+    moves:[{k:'atk2',n:4},{k:'block',n:6},{k:'atk',n:11},{k:'buff',n:1}] },
+  { id:'crow', name:'Crow Pickpocket', tier:'normal', hp:30, hue:260, shape:'bird',
+    blurb:'Your gold looks shinier from the canopy.',
+    moves:[{k:'atk',n:6},{k:'weaken',n:1},{k:'atk2',n:3},{k:'atk',n:9}] },
+  { id:'dartfrog', name:'Poison Dart Frog', tier:'normal', hp:28, hue:80, shape:'toad',
+    blurb:'Tiny, jewel-bright, and absolutely not a snack.',
+    moves:[{k:'poison',n:4},{k:'atk',n:5},{k:'poison',n:3},{k:'atk',n:8}] },
+  { id:'sporecap', name:'Sporecap Elder', tier:'normal', hp:54, hue:100, shape:'fungus',
+    blurb:'Older than the fence. The spores remember everything.',
+    moves:[{k:'poison',n:3},{k:'block',n:10},{k:'atk',n:10},{k:'buff',n:1}] },
+  { id:'foxfire', name:'Foxfire Fox', tier:'normal', hp:42, hue:15, shape:'cat',
+    blurb:'Its tail-light leads travellers off the path, giggling.',
+    moves:[{k:'atk',n:9},{k:'atk2',n:4},{k:'weaken',n:2},{k:'atk',n:12}] },
+  { id:'pondeel', name:'Pond Eel', tier:'normal', hp:40, hue:190, shape:'snake',
+    blurb:'The irrigation pond has opinions, and teeth.',
+    moves:[{k:'atk',n:8},{k:'poison',n:3},{k:'atk2',n:5},{k:'block',n:8}] },
+  { id:'mite', name:'Mite Matriarch', tier:'elite', hp:74, hue:10, shape:'spider',
+    blurb:'Elite. A thousand children, all of them hungry.',
+    moves:[{k:'poison',n:5},{k:'atk2',n:6},{k:'buff',n:2},{k:'atk',n:15}] },
+  { id:'owl', name:'Owl Inquisitor', tier:'elite', hp:64, hue:230, shape:'bird',
+    blurb:'Elite. It has read your deck. It is disappointed.',
+    moves:[{k:'weaken',n:2},{k:'atk',n:13},{k:'block',n:12},{k:'atk2',n:7}] },
+  { id:'stag', name:'Stag Warden', tier:'elite', hp:84, hue:35, shape:'beetle',
+    blurb:'Elite. Antlers like a gate; the gate is closed.',
+    moves:[{k:'block',n:14},{k:'atk',n:14},{k:'buff',n:2},{k:'atk2',n:8}] },
   { id:'king', name:'Old Blightback', tier:'boss', hp:104, hue:0, shape:'king',
     blurb:'BOSS. The boar king who blighted the orchard. End the run here — or be ended.',
     moves:[{k:'atk',n:12},{k:'buff',n:2},{k:'atk2',n:7},{k:'poison',n:4},{k:'atk',n:17},{k:'block',n:16}] },
@@ -73,13 +100,13 @@ export function encounterFor(kind, floor, rng) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   if (kind === 'boss') return rng() < 0.65 ? ['king'] : ['king', 'aphid'];
   if (kind === 'elite') return rng() < 0.25
-    ? [pick(['boar', 'heron', 'python', 'hornbill']), pick(['aphid', 'myna', 'locust'])]
-    : [pick(['boar', 'heron', 'python', 'hornbill'])];
-  if (floor <= 1) return [pick(['aphid', 'bat', 'toad', 'myna'])];
+    ? [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag']), pick(['aphid', 'myna', 'locust', 'crow'])]
+    : [pick(['boar', 'heron', 'python', 'hornbill', 'mite', 'owl', 'stag'])];
+  if (floor <= 1) return [pick(['aphid', 'bat', 'toad', 'myna', 'crow', 'dartfrog'])];
   if (floor <= 3) return rng() < 0.5
-    ? [pick(['aphid', 'spider', 'locust']), pick(['bat', 'toad', 'myna'])]
-    : [pick(['beetle', 'fungus', 'spider', 'snail', 'civet'])];
+    ? [pick(['aphid', 'spider', 'locust', 'mantis']), pick(['bat', 'toad', 'myna', 'foxfire'])]
+    : [pick(['beetle', 'fungus', 'spider', 'snail', 'civet', 'sporecap', 'pondeel'])];
   return rng() < 0.65
-    ? [pick(['beetle', 'fungus', 'snail', 'civet']), pick(['spider', 'bat', 'aphid', 'locust'])]
-    : [pick(['fungus', 'beetle', 'civet'])];
+    ? [pick(['beetle', 'fungus', 'snail', 'civet', 'foxfire', 'mantis']), pick(['spider', 'bat', 'aphid', 'locust', 'dartfrog', 'crow'])]
+    : [pick(['fungus', 'beetle', 'civet', 'sporecap', 'pondeel'])];
 }

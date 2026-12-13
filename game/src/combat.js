@@ -20,7 +20,7 @@ export function startCombat(run, kind, floor) {
   const enemies = ids.map((id, i) => {
     const def = enemyById(id);
     const hp = Math.round(def.hp * hpScale(run, floor));
-    return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: 0,
+    return { ...def, uid: i, hp, maxHp: hp, block: 0, poison: has(run, 'emberlantern') ? 3 : 0,
       weak: has(run, 'fan') ? 1 : 0, vuln: has(run, 'mirror') ? 1 : 0,
       strength: (run.mode === 'storm' ? 1 : 0) + (run.feastBuff ? 1 : 0),
       moveIdx: Math.floor(run.rng() * def.moves.length) };
@@ -32,8 +32,8 @@ export function startCombat(run, kind, floor) {
     energy: 3 + (has(run, 'boot') ? 1 : 0), maxEnergy: 3,
     block: has(run, 'bell') ? 4 : 0,
     strength: has(run, 'kite') ? 1 : 0,
-    thorns: has(run, 'anchor') ? 3 : 0, weak: 0, poison: 0, powers: [],
-    cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false,
+    thorns: (has(run, 'anchor') ? 3 : 0) + (has(run, 'thornboots') ? 2 : 0), weak: 0, poison: 0, powers: [],
+    cardsThisTurn: 0, firstAttackUsed: false, tookDamage: false, dmgThisTurn: 0,
     floaters: [], over: null,
   };
   drawCards(run, 5 + (has(run, 'lens') ? 1 : 0));
@@ -66,6 +66,8 @@ export function damageEnemy(run, enemy, amount, label, pierce = false) {
   enemy.block -= blocked;
   const dealt = dmg - blocked;
   enemy.hp -= dealt;
+  c.dmgThisTurn = (c.dmgThisTurn || 0) + dealt;
+  if (c.dmgThisTurn >= 30) completeGoal(run, 'bigturn', c.floaters);
   const x = 62 + enemy.uid * 17;
   floater(c, dealt > 0 ? `-${dealt}` : 'BLOCKED!', dealt > 0 ? 'hit' : 'blocked', x, 30);
   if (label) floater(c, label, 'callout', x, 22);
@@ -113,7 +115,7 @@ export function playCard(run, handIdx, targetIdx) {
 
   let dealtTotal = 0;
   const hit = (enemy, base) => {
-    let dmg = base + c.strength;
+    let dmg = base + c.strength + (has(run, 'whetstone') ? 1 : 0);
     if (combo && card.combo) dmg += card.combo + (has(run, 'prism') ? 3 : 0);
     if (card.execute && enemy.hp * 2 <= enemy.maxHp) dmg += card.execute;
     if (c.weak > 0) dmg = Math.floor(dmg * 0.75);
@@ -143,25 +145,29 @@ export function playCard(run, handIdx, targetIdx) {
     floater(c, `+${blockGain} BLOCK`, 'block', 22, 40);
     if (c.block >= 30) completeGoal(run, 'block30', c.floaters);
   }
-  const poisonGain = (card.poison || 0) + (combo && card.comboPoison ? card.comboPoison : 0);
+  const poisonGain = (card.poison || 0) + (combo && card.comboPoison ? card.comboPoison : 0)
+    + (card.poison && has(run, 'venomvial') ? 2 : 0);
   if (poisonGain && target) {
     target.poison += poisonGain;
     floater(c, `☠ POISON ${target.poison}`, 'poison', 62 + target.uid * 17, 38);
     if (target.poison >= 15) completeGoal(run, 'poison', c.floaters);
   }
   if (combo && card.comboEnergy) c.energy += card.comboEnergy;
-  if (card.poisonAll) alive.forEach((e) => { e.poison += card.poisonAll; });
+  if (card.poisonAll) alive.forEach((e) => { e.poison += card.poisonAll + (has(run, 'venomvial') ? 2 : 0); });
+  if (card.vulnAll) alive.forEach((e) => { e.vuln += card.vulnAll; });
   if (card.weak && target) target.weak += card.weak;
   if (card.weakAll) alive.forEach((e) => { e.weak += card.weakAll; });
   if (card.vuln && target) target.vuln += card.vuln;
   if (card.strength) { c.strength += card.strength; floater(c, `+${card.strength} STRENGTH`, 'callout', 22, 48); }
   if (card.heal) { run.hp = Math.min(run.maxHp, run.hp + card.heal); floater(c, `+${card.heal} HP`, 'heal', 22, 36); }
-  if (card.thorns) c.thorns += card.thorns;
+  if (card.thorns) { c.thorns += card.thorns; if (c.thorns >= 8) completeGoal(run, 'thorns', c.floaters); }
   if (card.gold) { run.gold += card.gold; floater(c, `+${card.gold} GOLD`, 'gold', 50, 48); }
   if (card.energy) c.energy += card.energy;
   if (card.power) {
     c.powers.push({ id: card.power, up: card.up });
     if (card.power === 'crown') c.thorns += card.up ? 5 : 3;
+    if (card.power === 'thornmail') c.thorns += card.up ? 4 : 2;
+    if (c.powers.length >= 3) completeGoal(run, 'power3', c.floaters);
     floater(c, 'POWER IN PLAY!', 'callout', 22, 54);
   }
   const drawN = (card.draw || 0) + (combo && card.comboDraw ? card.comboDraw : 0);
@@ -243,6 +249,7 @@ export function endTurn(run) {
   if (!c.powers.some((p) => p.id === 'oldgrowth')) c.block = 0;
   c.turn++;
   c.cardsThisTurn = 0;
+  c.dmgThisTurn = 0;
   c.energy = c.maxEnergy;
   for (const p of c.powers) {
     if (p.id === 'swarm') c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.poison += p.up ? 3 : 2; });
@@ -254,7 +261,17 @@ export function endTurn(run) {
     if (p.id === 'emberheart') { c.strength += 1; if (p.up) c.block += 4; }
     if (p.id === 'nightmarket') run.gold += p.up ? 14 : 8;
     if (p.id === 'oldgrowth' && p.up) c.block += 3;
+    if (p.id === 'frost') c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.weak += p.up ? 2 : 1; });
+    if (p.id === 'harvest') { run.hp = Math.min(run.maxHp, run.hp + (p.up ? 3 : 2)); run.gold += p.up ? 10 : 6; }
+    if (p.id === 'thornmail') c.thorns += 1;
+    if (p.id === 'echo') { drawCards(run, 1); if (p.up) c.energy += 1; }
+    if (p.id === 'emberrain') c.enemies.filter((e) => e.hp > 0).forEach((e) => { e.poison += p.up ? 2 : 1; damageEnemy(run, e, p.up ? 5 : 3); });
+    if (p.id === 'stoneheart') c.block += p.up ? 9 : 6;
+    if (p.id === 'goldleaf') run.gold += p.up ? 22 : 14;
+    if (p.id === 'secondskin') { run.hp = Math.min(run.maxHp, run.hp + (p.up ? 5 : 3)); c.block += p.up ? 5 : 3; }
   }
+  if (has(run, 'tortoise')) c.block += 2;
+  if (has(run, 'canteen')) run.hp = Math.min(run.maxHp, run.hp + 2);
   checkCombatEnd(run);
-  if (!c.over) drawCards(run, 5);
+  if (!c.over) drawCards(run, 5 + (has(run, 'spectacles') ? 1 : 0));
 }

@@ -2,15 +2,45 @@
 // energy + intents, reward draft, market, rest, grove events, deck view.
 // Big type and callouts on purpose — the game must read at thumbnail size.
 import { CARDS, RELICS, TONICS, resolveCard } from './cards.js';
+import { EVENTS } from './events.js';
 import { ENEMIES, intentLabel } from './enemies.js';
 import { ROOM_KINDS, reachableRooms, nodeById } from './map.js';
 import { MODES, GOALS } from './state.js';
 import { cardCost } from './combat.js';
-import { kancilSvg, enemySvg, cardHtml, orchardScene } from './art.js';
+import { kancilSvg, enemySvg, cardHtml, cardTag, orchardScene } from './art.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export const relicById = (id) => RELICS.find((r) => r.id === id);
 export const tonicById = (id) => TONICS.find((t) => t.id === id);
+
+// The whole game's scale on one strip, counted from the data itself so
+// it can never drift from the truth. Shown on every screen.
+export function scaleStrip() {
+  const rooms = 27;
+  return `<footer class="scale-strip">🃏 <b>${CARDS.length} cards</b> · 👹 <b>${ENEMIES.length} pests</b>
+    · 🏮 <b>${RELICS.length} relics</b> · 🧪 <b>${TONICS.length} tonics</b> · ❓ <b>${EVENTS.length} grove events</b>
+    · 🗺 <b>${rooms} rooms</b> · 🏆 <b>${GOALS.length} goals</b> · 🌳 <b>${MODES.length} modes</b></footer>`;
+}
+
+// Next-turn forecast: total incoming damage from the shown intents vs
+// your Block — the planning number the intent badges exist for.
+export function incomingForecast(run) {
+  const c = run.combat;
+  let incoming = 0; const parts = [];
+  for (const e of c.enemies) {
+    if (e.hp <= 0) continue;
+    const move = e.moves[e.moveIdx % e.moves.length];
+    if (move.k === 'atk' || move.k === 'atk2') {
+      let dmg = move.n + e.strength;
+      if (e.weak > 0) dmg = Math.floor(dmg * 0.75);
+      const total = dmg * (move.k === 'atk2' ? 2 : 1);
+      incoming += total;
+      parts.push(`${e.name.split(' ')[0]} ${total}`);
+    }
+  }
+  const take = Math.max(0, incoming - c.block);
+  return { incoming, take, parts };
+}
 
 export function topBar(run) {
   if (!run) return '';
@@ -37,26 +67,33 @@ export function menuScreen(best) {
   return `<main class="screen menu">
     <div class="menu-hero">${kancilSvg(190)}
       <div><h1>Kancil's Lantern Orchard</h1>
-      <p class="tagline">A roguelike deckbuilder: draft <b>66 cards</b> (combo, pierce and execute
-      builds), out-plan <b>15 pests</b> whose intents you can read, cross a <b>branching map of
-      21 rooms</b> that ends at Old Blightback, collect <b>18 relics</b> and <b>8 sap tonics</b>,
-      brave <b>10 grove events</b>, chase <b>18 goals</b> across <b>5 modes</b>.</p>
+      <p class="tagline">A roguelike deckbuilder: draft <b>${CARDS.length} cards</b> into combo, poison,
+      pierce and execute builds, out-plan <b>${ENEMIES.length} pests</b> whose intents you can read,
+      cross a <b>branching map of 27 rooms</b> that ends at Old Blightback, collect
+      <b>${RELICS.length} relics</b> and <b>${TONICS.length} sap tonics</b>, brave
+      <b>${EVENTS.length} grove events</b>, chase <b>${GOALS.length} goals</b> across <b>${MODES.length} modes</b>.</p>
+      <div class="builds">
+        <span>🪘 <b>COMBO</b> chains</span><span>☠ <b>POISON</b> stacks</span>
+        <span>📌 <b>PIERCE</b> through Block</span><span>🍎 <b>EXECUTE</b> finishers</span>
+        <span>✦ <b>POWER</b> engines</span><span>🛡 <b>GUARD</b> walls</span>
+      </div>
       <p class="how">🖱 Click a card, then click an enemy. Keys 1–9 play cards, <b>E</b> ends the turn,
       <b>D</b> shows your deck. Energy refills each turn; block falls at turn start; poison ticks down.</p>
       ${best ? `<p class="best">Best run score: ${best}</p>` : ''}</div>
     </div>
     <div class="modes">${modes}</div>
     <section class="goals-panel"><h2>🏆 ${GOALS.length} Run Goals</h2><ul>${goals}</ul></section>
+    ${scaleStrip()}
   </main>`;
 }
 
 export function mapScreen(run) {
   const reach = reachableRooms(run);
-  const W = 920, H = 448;
+  const W = 920, H = 366;
   const pos = (n) => {
     const row = run.map[n.floor];
-    const x = W / 2 + (n.col - (row.length - 1) / 2) * 195;
-    const y = H - 40 - n.floor * 54;
+    const x = W / 2 + (n.col - (row.length - 1) / 2) * 172;
+    const y = H - 44 - n.floor * 47;
     return { x, y };
   };
   let edges = '';
@@ -71,16 +108,18 @@ export function mapScreen(run) {
     const kind = ROOM_KINDS[n.kind];
     const state = n.done ? 'done' : reach.includes(n.id) ? 'open' : run.at === n.id ? 'here' : 'locked';
     nodes += `<g class="node ${state} kind-${n.kind}" ${state === 'open' ? `data-action="room" data-idx="${n.id}"` : ''} transform="translate(${x},${y})">
-      <circle r="27"/><text class="node-icon" y="2">${n.done ? '✓' : kind.icon}</text>
-      <text class="node-label" y="45">${kind.name}</text></g>`;
+      <circle r="24"/><text class="node-icon" y="2">${n.done ? '✓' : kind.icon}</text>
+      <text class="node-label" y="40">${kind.name}</text></g>`;
   }
   const here = run.at ? ROOM_KINDS[nodeById(run.map, run.at).kind].name : 'Orchard Gate';
   return `<main class="screen map-screen">
-    <h2>🗺 The Orchard Road — pick your next room</h2>
-    <p class="sub">You are at <b>${here}</b>. Glowing rooms are reachable. The crown at the top is
-    Old Blightback: the run ends there, win or lose. Rest before him if you can.</p>
+    <h2>🗺 The Orchard Road — 27 rooms, pick your next</h2>
+    <p class="sub">You are at <b>${here}</b>. Glowing rooms are reachable; the crown is Old Blightback — the run ends there.</p>
     <svg class="map" viewBox="0 0 ${W} ${H}">${edges}${nodes}</svg>
+    <div class="legend">${Object.values(ROOM_KINDS).map((k) =>
+      `<span>${k.icon} <b>${k.name}</b> — ${k.hint}</span>`).join('')}</div>
     ${logHtml(run)}
+    ${scaleStrip()}
   </main>`;
 }
 
@@ -102,7 +141,7 @@ export function combatScreen(run, selected) {
     return `<div class="enemy ${e.hp <= 0 ? 'dead' : ''} ${selected !== null ? 'targetable' : ''}"
         data-action="enemy" data-idx="${i}">
       <div class="intent" title="Next move">${intent.icon} ${intent.text}</div>
-      ${enemySvg(e, e.tier === 'boss' ? 210 : 158)}
+      ${enemySvg(e, e.tier === 'boss' ? 152 : 116)}
       <div class="enemy-name">${e.name}${e.tier !== 'normal' ? ` <span class="tier">${e.tier.toUpperCase()}</span>` : ''}</div>
       <div class="hpbar"><span style="width:${hpPct}%"></span><label>♥ ${Math.max(0, e.hp)}/${e.maxHp}</label></div>
       <div class="badges">${statusBadges([['🛡', e.block, 'Block'], ['☠', e.poison, 'Poison'],
@@ -121,6 +160,13 @@ export function combatScreen(run, selected) {
   const powers = c.powers.map((p) => `<span class="badge power">✦ ${p.id}${p.up ? '+' : ''}</span>`).join('');
   const floaters = c.floaters.map((f) =>
     `<span class="floater ${f.cls}" style="left:${f.x}%;top:${f.y}%">${esc(f.text)}</span>`).join('');
+  const fc = incomingForecast(run);
+  const forecast = c.over ? '' : `<div class="forecast ${fc.take > 0 ? 'danger' : 'safe'}">
+    ⚔ <b>Incoming ${fc.incoming}</b>${fc.parts.length ? ` (${fc.parts.join(' · ')})` : ''}
+    · 🛡 Block ${c.block} · ${fc.take > 0
+      ? `♥ <b>you take ${fc.take}</b> — block or kill first`
+      : '✅ <b>fully blocked</b> — attack freely'}
+    · 🪘 combo ${'●'.repeat(Math.min(6, c.cardsThisTurn))}${'○'.repeat(Math.max(0, 6 - c.cardsThisTurn))}</div>`;
   const over = c.over === 'win'
     ? `<div class="banner win">🏆 VICTORY! <button data-action="claim">Claim reward →</button></div>`
     : c.over === 'lose'
@@ -131,7 +177,7 @@ export function combatScreen(run, selected) {
     <section class="arena">
       <div class="hero">
         <div class="intent hero-intent">Turn ${c.turn} · ${c.kind === 'boss' ? 'BOSS FIGHT' : c.kind === 'elite' ? 'ELITE FIGHT' : 'Pest battle'}</div>
-        ${kancilSvg(168)}
+        ${kancilSvg(122)}
         <div class="enemy-name">Kancil, Lantern Keeper</div>
         <div class="hpbar hero-hp"><span style="width:${Math.round((run.hp / run.maxHp) * 100)}%"></span>
           <label>♥ ${run.hp}/${run.maxHp}</label></div>
@@ -152,9 +198,27 @@ export function combatScreen(run, selected) {
       <div class="hand">${hand || '<p class="empty-hand">Hand empty — end the turn.</p>'}</div>
       <button class="endturn" data-action="endturn" ${c.over ? 'disabled' : ''}>END TURN ⏭<small>key E</small></button>
     </section>
-    <p class="hint">${selected !== null ? 'Now click an enemy to strike it.' :
-      'Click a card to play it (attacks then ask for a target). Read the intent badges first!'}</p>
+    ${forecast}
+    ${selected !== null ? '<p class="hint">Now click an enemy to strike it.</p>' : ''}
+    ${scaleStrip()}
   </main>`;
+}
+
+// What the deck already is, so the draft choice is a build decision:
+// type split, build-family tags present, average cost.
+export function deckSynergy(run) {
+  const types = { attack: 0, skill: 0, power: 0 };
+  const tags = {}; let cost = 0;
+  for (const e of run.deck) {
+    const card = resolveCard(e);
+    types[card.type]++; cost += card.cost;
+    const tag = cardTag(card); tags[tag] = (tags[tag] || 0) + 1;
+  }
+  const tagLine = Object.entries(tags).sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => `${t} ×${n}`).join(' · ');
+  return `<div class="synergy">🃏 <b>Your deck: ${run.deck.length} cards</b> —
+    ⚔ ${types.attack} attacks · 🍃 ${types.skill} skills · ✦ ${types.power} powers ·
+    avg cost ${(cost / Math.max(1, run.deck.length)).toFixed(1)}<br>${tagLine}</div>`;
 }
 
 export function rewardScreen(run) {
@@ -168,7 +232,8 @@ export function rewardScreen(run) {
     <p class="sub">Draft <b>one card</b> into your deck (${run.deck.length} cards now), or skip to stay lean:</p>
     <div class="draft">${cards}</div>
     <button class="big-btn ghost" data-action="skipdraft">Skip — keep the deck lean</button>
-    ${logHtml(run)}
+    ${deckSynergy(run)}
+    ${scaleStrip()}
   </main>`;
 }
 
@@ -232,7 +297,8 @@ export function deckOverlay(run) {
     <h2>🃏 Your Deck — ${run.deck.length} cards</h2>
     <p class="sub">${summary}</p>
     <div class="deckgrid">${run.deck.map((e) => cardHtml(e)).join('')}</div>
-    <p class="sub">Catalogue: ${CARDS.length} cards · ${ENEMIES.length} pests · ${RELICS.length} relics · ${TONICS.length} tonics exist in the orchard.</p>
+    ${deckSynergy(run)}
+    <p class="sub">Catalogue: ${CARDS.length} cards · ${ENEMIES.length} pests · ${RELICS.length} relics · ${TONICS.length} tonics · ${EVENTS.length} events exist in the orchard.</p>
     <button class="big-btn" data-action="closedeck">Close (D)</button>
   </div></div>`;
 }

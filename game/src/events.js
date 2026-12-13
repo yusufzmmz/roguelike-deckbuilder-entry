@@ -1,4 +1,4 @@
-// Ten named Strange Grove events. Each choice is a real trade: gold for
+// Sixteen named Strange Grove events. Each choice is a real trade: gold for
 // blood, a card for a curse-free prune, healing for a harder road ahead.
 // apply(run, helpers) returns a log line; helpers give draft/relic rolls.
 export const EVENTS = [
@@ -131,5 +131,79 @@ export const EVENTS = [
       { label:'🙏 Bow — heal 10 HP', apply(run) {
         run.hp = Math.min(run.maxHp, run.hp + 10); return 'Stone ears, warm heart. +10 HP.';
       } },
+    ] },
+  { id:'well', icon:'🕳', name:'Singing Well',
+    text:'The well sings back your own voice, one note lower. Something glints below.',
+    choices:[
+      { label:'🪙 Drop 30 gold — draw up a tonic and a card', apply(run, h) {
+        if (run.gold < 30) return 'Empty pockets, empty echo.';
+        run.gold -= 30; const t = h.gainTonic();
+        return `The bucket rises: ${h.draftCard()}${t ? ' and ' + t : ''}.`;
+      } },
+      { label:'🎵 Sing along — heal 12 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 12); return 'The harmony knits you. +12 HP.';
+      } },
+      { label:'🚶 Walk on', apply() { return 'The song fades behind you.'; } },
+    ] },
+  { id:'tortoise', icon:'🐢', name:'Old Tortoise',
+    text:'A tortoise the size of a cart offers a ride — slowly, but the view is wise.',
+    choices:[
+      { label:'🐢 Ride — upgrade a random card, gain 20 gold', apply(run) {
+        const plain = run.deck.filter((c) => !c.up);
+        if (plain.length) { plain[Math.floor(run.rng() * plain.length)].up = true; run.upgrades++; }
+        run.gold += 20; return 'Slow miles, sharp lessons. +20 gold.';
+      } },
+      { label:'🍃 Feed it leaves — heal 16 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 16); return 'It shares its salad. +16 HP.';
+      } },
+    ] },
+  { id:'marketghost', icon:'👻', name:'Ghost Market',
+    text:'Stalls of moonlight, prices in memories. The vendors bow as you pass.',
+    choices:[
+      { label:'🪙 Pay 70 gold — gain a relic', apply(run, h) {
+        if (run.gold < 70) return 'The ghosts shake their heads, sadly.';
+        run.gold -= 70; const r = h.gainRelic();
+        return r ? `Moonlight solidifies: ${r}.` : 'The stall is empty tonight.';
+      } },
+      { label:'🃏 Trade a memory — draft a rare card, lose 5 max HP', apply(run, h) {
+        run.maxHp -= 5; run.hp = Math.min(run.hp, run.maxHp);
+        return `You forget a birthday. Drafted ${h.draftCard()}.`;
+      } },
+      { label:'🚶 Walk on', apply() { return 'The stalls fold into mist.'; } },
+    ] },
+  { id:'flood', icon:'🌊', name:'Irrigation Flood',
+    text:'A sluice gate bursts. Water, fish and somebody\'s lost crate rush past.',
+    choices:[
+      { label:'🏄 Ride the crate — +55 gold, take 6 damage', apply(run) {
+        run.gold += 55; run.hp = Math.max(1, run.hp - 6);
+        return 'A glorious, bruising ride. +55 gold, -6 HP.';
+      } },
+      { label:'🐟 Catch fish — heal 14 HP', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 14); return 'Grilled on the spot. +14 HP.';
+      } },
+    ] },
+  { id:'moths', icon:'🦋', name:'Lantern Moths',
+    text:'A spiral of moths orbits your lantern, spelling something almost readable.',
+    choices:[
+      { label:'🏮 Follow them — gain a tonic and 30 gold', apply(run, h) {
+        run.gold += 30; const t = h.gainTonic();
+        return t ? `They lead you to ${t} and 30 gold.` : 'They lead you to 30 gold.';
+      } },
+      { label:'✨ Let them dust you — next fight +1 max Energy', apply(run) {
+        run.owlBuff = true; return 'Moth-dust tingles. +1 Energy next fight.';
+      } },
+    ] },
+  { id:'bones', icon:'🦴', name:'Pest Graveyard',
+    text:'Neat rows of tiny headstones. Even pests bury their captains with honours.',
+    choices:[
+      { label:'⚔ Take the captain\'s blade — draft a card, pests +1 Strength next fight', apply(run, h) {
+        run.feastBuff = true;
+        return `The blade hums: ${h.draftCard()}. The graveyard notices.`;
+      } },
+      { label:'🌸 Leave flowers — heal 10, gain 25 gold from mourners', apply(run) {
+        run.hp = Math.min(run.maxHp, run.hp + 10); run.gold += 25;
+        return 'Grateful widows press coins on you. +10 HP, +25 gold.';
+      } },
+      { label:'🚶 Walk on', apply() { return 'You tiptoe between the stones.'; } },
     ] },
 ];

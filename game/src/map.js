@@ -16,7 +16,7 @@ export const ROOM_KINDS = {
 // single boss room. Every room links to 1-2 rooms on the next floor.
 export function buildMap(rng) {
   const floors = [];
-  const width = [3, 4, 4, 4, 3, 2]; // 20 rooms + the boss den = 21
+  const width = [4, 5, 5, 5, 4, 3]; // 26 rooms + the boss den = 27
   const bag = ['battle','battle','battle','event','shop','rest','treasure','elite','battle','event','elite','battle'];
   for (let f = 0; f < width.length; f++) {
     const row = [];

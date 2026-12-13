@@ -148,6 +148,21 @@ export function orchardScene() {
 
 const RARITY_CLASS = { starter:'rar-starter', common:'rar-common', uncommon:'rar-uncommon', rare:'rar-rare' };
 
+// The build family a card belongs to, printed as a ribbon so a hand
+// reads as a plan at a glance: COMBO chains, POISON stacks, PIERCE and
+// EXECUTE finish, AoE sweeps, POWER stays.
+export function cardTag(card) {
+  if (card.type === 'power') return '✦ POWER';
+  if (card.combo || card.comboDraw || card.comboEnergy || card.comboBlock || card.comboHits || card.comboPoison) return '🪘 COMBO';
+  if (card.execute) return '🍎 EXECUTE';
+  if (card.pierce) return '📌 PIERCE';
+  if (card.poison || card.poisonAll || card.doublePoison) return '☠ POISON';
+  if (card.dmgAll) return '💥 SWEEP';
+  if (card.block) return '🛡 GUARD';
+  if (card.draw || card.energy) return '🃏 ENGINE';
+  return '⚔ STRIKE';
+}
+
 // One readable card face: cost gem, name, art icon, type, rules text.
 export function cardHtml(entry, opts = {}) {
   const card = resolveCard(entry);
@@ -160,7 +175,8 @@ export function cardHtml(entry, opts = {}) {
     <span class="cost">${cost}</span>
     <span class="card-name">${card.name}</span>
     <span class="card-art">${card.icon}</span>
-    <span class="card-type">${card.type.toUpperCase()} · ${card.rarity}</span>
+    <span class="card-tag">${cardTag(card)}</span>
+    <span class="card-type">${card.type.toUpperCase()} · ${card.rarity}${card.rarity === 'rare' ? ' ◆' : ''}</span>
     <span class="card-text">${card.text}</span>
     ${opts.price ? `<span class="card-price">🪙 ${opts.price}</span>` : ''}
   </button>`;
